@@ -38,6 +38,27 @@ branche ──PR──▶ CI ──squash──▶ main ──▶ PR Release Ple
 - Miroir GitLab SGDF (`miroir-gitlab.yaml`) : chaque push sur `main` et chaque tag `v*` sont recopiés ;
   sur GitLab, `.gitlab-ci.yml` n’exécute que le composant de sécurité PNB (Betterleaks).
 
+### Garde d'auteur (`garde-auteur.yml`, sur chaque PR vers `main`)
+
+Le contrôle `garde-auteur` vérifie qui a écrit et poussé la PR. Il admet :
+
+- une PR du propriétaire dont aucun commit ni aucune poussée ne vient d'une App ; une PR de version ne change en plus
+  que ses fichiers de version (liste en tête du workflow, à compléter si Release Please en suit un nouveau) ;
+- une PR Dependabot Composer ou npm : commits signés, poussées de Dependabot seul, manifestes et verrous seuls ;
+- une PR Dependabot d'actions ou d'images, sous les mêmes conditions sur ses fichiers : le contrôle reste rouge tant
+  que le propriétaire ne l'a pas relancé (« Re-run jobs »), après relecture et juste avant de fusionner.
+
+Il tourne sur `pull_request_target` : c'est la version de `main` qui s'exécute, sans récupérer ni lancer de code de la
+PR ; toute sa logique est dans le YAML, testée par `tests/infrastructure/test_garde_auteur.py`. Une modification ne
+prend donc effet qu'une fois fusionnée. Le rendre obligatoire se règle dans le ruleset de `main`, pas dans le dépôt.
+
+Refus à prévoir : un commit ou une poussée du propriétaire (« Update branch » compris) sur une branche Dependabot, et
+un commit de Dependabot repris sur une autre branche. Pour compléter une montée (par exemple l'image Playwright de la
+CI), reprendre le changement sur une branche neuve, avec des commits à son propre nom (après un `cherry-pick` :
+`git commit --amend --reset-author`).
+Un journal des poussées qui ne remonte pas à la création de la branche est aussi refusé : supprimer la branche puis la
+recréer (Release Please recrée la sienne).
+
 ## 03 Versions (Release Please)
 
 - Chaque fusion dans `main` lance **Préparer ou publier une version** (`release-please.yml`).

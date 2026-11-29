@@ -1,0 +1,245 @@
+name: Garde d'auteur
+
+# Admet une PR vers `main` selon ceux qui l'ont écrite et poussée :
+#   - PR du propriétaire dont aucun commit ni aucune poussée ne vient d'une App ; une PR de version
+#     (branche release-please--*) ne change en plus que ses fichiers de version ;
+#   - PR Dependabot Composer ou npm : commits signés, poussées de Dependabot seul, manifestes et verrous seuls ;
+#   - PR Dependabot d'actions ou d'images : mêmes conditions sur ses fichiers, puis le propriétaire relance ce
+#     contrôle (« Re-run jobs ») avant de fusionner.
+# Tout le reste, et toute lecture impossible ou incomplète, est refusé.
+#
+# `pull_request_target` exécute la version de ce fichier présente sur `main`. Toute la logique est ci-dessous :
+# aucun code du dépôt ni de la PR n'est récupéré ou exécuté, aucune action n'est appelée. Ne rien y ajouter qui le
+# fasse. Le job n'a pas de condition : un job sauté compterait comme réussi.
+# Tests : tests/infrastructure/test_garde_auteur.py
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  garde-auteur:
+    name: garde-auteur
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Vérifier l'origine de la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        shell: python3 -I {0}
+        run: |
+          import json
+          import os
+          import re
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          # --- propre à ce dépôt ------------------------------------------------------------------------------------
+          SEULES = {  # montées admises telles quelles : manifestes et verrous
+              'composer': r'app/composer\.(json|lock)',
+              'npm_and_yarn': r'package(-lock)?\.json',
+          }
+          SUR_ACCORD = {  # montées admises après relance par le propriétaire
+              'github_actions': r'\.github/workflows/[A-Za-z0-9._-]+\.ya?ml',
+              'docker': r'docker/(php|postgres|liquibase)/Dockerfile',
+          }
+          FICHIERS_VERSION = ('version.txt', '.release-please-manifest.json', 'app/config/services.yaml')
+          # ----------------------------------------------------------------------------------------------------------
+
+          DEPENDABOT = 'dependabot[bot]'
+          PREFIXE_VERSION = 'release-please--'
+          COMMITS_MAX = 250      # ce que l'API énumère au plus
+          ESSAIS = 6           # le journal des poussées peut suivre la poussée avec un peu de retard
+
+          API = os.environ['GITHUB_API_URL'].rstrip('/')
+          DEPOT = os.environ['GITHUB_REPOSITORY']
+          PROPRIETAIRE = os.environ['GITHUB_REPOSITORY_OWNER']
+
+
+          class Refus(Exception):
+              pass
+
+
+          class SansRedirection(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *arguments):     # le jeton ne suit aucune redirection
+                  return None
+
+
+          OUVREUR = urllib.request.build_opener(SansRedirection)
+
+
+          def lire(url):
+              requete = urllib.request.Request(url, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28',
+                  'User-Agent': 'garde-auteur',
+              })
+              with OUVREUR.open(requete, timeout=30) as reponse:
+                  return json.load(reponse), reponse.headers.get('Link') or ''
+
+
+          def pages(chemin, limite):
+              url = API + chemin
+              for _ in range(limite):
+                  lignes, lien = lire(url)
+                  if not isinstance(lignes, list):
+                      raise Refus('réponse inattendue de l’API')
+                  yield lignes
+                  trouve = re.search(r'<([^<>]+)>;\s*rel="next"', lien)
+                  if trouve is None:
+                      return
+                  url = trouve[1]
+                  if not url.startswith(API + '/'):   # le jeton ne part pas ailleurs
+                      raise Refus('réponse inattendue de l’API')
+              raise Refus('liste trop longue')
+
+
+          def est_proprietaire(compte):
+              return bool(compte) and compte.get('type') == 'User' and compte.get('login') == PROPRIETAIRE
+
+
+          def est_dependabot(compte):
+              return bool(compte) and compte.get('type') == 'Bot' and compte.get('login') == DEPENDABOT
+
+
+          def vient_d_une_app(commit, cote):
+              compte = commit.get(cote)
+              if compte and (compte.get('type') != 'User' or compte.get('login', '').endswith('[bot]')):
+                  return True
+              brut = commit['commit'][cote]     # un commit sans compte lié ne garde que ces champs
+              return '[bot]' in (brut.get('name') or '') + (brut.get('email') or '')
+
+
+          def signe_par_dependabot(commit):
+              committeur = (commit.get('committer') or {}).get('login')
+              return (est_dependabot(commit.get('author')) and committeur in ('web-flow', DEPENDABOT)
+                      and commit['commit']['verification']['verified'] is True)
+
+
+          def verifier_pr(pr, sha):
+              if pr['state'] != 'open':
+                  raise Refus('PR non ouverte')
+              if pr['base']['ref'] != 'main':
+                  raise Refus('la PR ne vise pas main')
+              for cote in ('head', 'base'):
+                  nom = (pr[cote].get('repo') or {}).get('full_name', '')
+                  if nom.lower() != DEPOT.lower():
+                      raise Refus('branche hors du dépôt')
+              if pr['head']['sha'] != sha:
+                  raise Refus('PR modifiée depuis le déclenchement : un autre contrôle suit')
+
+
+          def liste_complete(chemin, nombre, maximum, quoi):
+              if type(nombre) is not int or not 1 <= nombre <= maximum:
+                  raise Refus('liste des %s incomplète ou trop longue' % quoi)
+              lignes = [ligne for page in pages(chemin + '?per_page=100', maximum) for ligne in page]
+              if len(lignes) != nombre:
+                  raise Refus('liste des %s incomplète' % quoi)
+              return lignes
+
+
+          def fichiers_admis(fichiers, admis):
+              for fichier in fichiers:
+                  if (fichier['status'] != 'modified' or 'previous_filename' in fichier
+                          or not admis(fichier['filename'])):
+                      raise Refus('fichiers hors de ceux admis pour ce type de PR')
+
+
+          def journal(branche):
+              """Poussées de la branche, de la plus récente à sa dernière création."""
+              parametres = urllib.parse.urlencode({'ref': 'refs/heads/' + branche, 'per_page': 100})
+              entrees = []
+              for page in pages('/repos/%s/activity?%s' % (DEPOT, parametres), 50):
+                  for entree in page:
+                      entrees.append(entree)
+                      if entree['activity_type'] == 'branch_creation':
+                          return entrees, True
+              return entrees, False
+
+
+          def verifier_poussees(branche, sha, attendu):
+              for essai in range(ESSAIS):
+                  if essai:
+                      time.sleep(float(os.environ.get('RETRY_SECONDS', '10')))
+                  entrees, depuis_creation = journal(branche)
+                  if entrees and entrees[0]['after'] == sha:
+                      break
+              else:
+                  raise Refus('journal des poussées vide, ou sans la tête de la PR')
+              if not depuis_creation:     # une poussée plus ancienne pourrait manquer
+                  raise Refus('journal des poussées incomplet : la création de la branche manque')
+              if not all(attendu(entree.get('actor')) for entree in entrees):
+                  raise Refus('poussée d’un autre auteur sur la branche')
+
+
+          def verifier():
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as flux:
+                  evenement = json.load(flux)['pull_request']
+              numero, sha = int(evenement['number']), evenement['head']['sha']
+              chemin = '/repos/%s/pulls/%d' % (DEPOT, numero)
+              pr = lire(API + chemin)[0]
+              verifier_pr(pr, sha)
+
+              auteur = pr['user']
+              if not (est_proprietaire(auteur) or est_dependabot(auteur)):
+                  raise Refus('auteur de la PR non admis')
+              commits = liste_complete(chemin + '/commits', pr['commits'], COMMITS_MAX, 'commits')
+              if sha not in [c['sha'] for c in commits]:
+                  raise Refus('liste des commits sans la tête de la PR')
+              fichiers = liste_complete(chemin + '/files', pr['changed_files'], 3000, 'fichiers')
+              branche = pr['head']['ref']
+              sur_accord = False
+
+              if est_proprietaire(auteur):
+                  if any(vient_d_une_app(c, cote) for c in commits for cote in ('author', 'committer')):
+                      raise Refus('commit venant d’une App')
+                  verdict = 'PR du propriétaire'
+                  if branche.startswith(PREFIXE_VERSION):
+                      fichiers_admis(fichiers, lambda nom: nom in FICHIERS_VERSION)
+                      verdict = 'PR de version'
+                  verifier_poussees(branche, sha, est_proprietaire)
+              else:
+                  morceaux = branche.split('/')
+                  ecosysteme = morceaux[1] if len(morceaux) > 2 and morceaux[0] == 'dependabot' else None
+                  sur_accord = ecosysteme in SUR_ACCORD
+                  if ecosysteme not in SEULES and not sur_accord:
+                      raise Refus('écosystème ou branche Dependabot non admis')
+                  if not all(signe_par_dependabot(c) for c in commits):
+                      raise Refus('commit non signé par Dependabot')
+                  motif = SUR_ACCORD[ecosysteme] if sur_accord else SEULES[ecosysteme]
+                  fichiers_admis(fichiers, lambda nom: re.fullmatch(motif, nom) is not None)
+                  verdict = 'PR Dependabot ' + ecosysteme
+                  verifier_poussees(branche, sha, est_dependabot)
+
+              verifier_pr(lire(API + chemin)[0], sha)    # rien n'a changé pendant les lectures
+              if sur_accord:
+                  # relancer un job demande le droit d'écrire sur Actions
+                  if not (int(os.environ['RUN_ATTEMPT']) > 1 and os.environ['TRIGGERING_ACTOR'] == PROPRIETAIRE):
+                      raise Refus('montée d’actions ou d’images : le propriétaire doit relancer ce contrôle')
+                  verdict += ', relancée par le propriétaire'
+              return verdict
+
+
+          # Seuls des textes fixes sont affichés : rien de ce que porte la PR n'atteint le journal.
+          try:
+              print('Admise : ' + verifier())
+          except Refus as refus:
+              print('::error::Refusée : %s' % refus)
+              sys.exit(1)
+          except urllib.error.HTTPError as erreur:
+              print('::error::Refusée : lecture impossible (HTTP %d)' % erreur.code)
+              sys.exit(1)
+          except Exception as erreur:
+              print('::error::Refusée : lecture impossible (%s)' % type(erreur).__name__)
+              sys.exit(1)
