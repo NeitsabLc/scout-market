@@ -116,6 +116,7 @@
 | `/login`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe/…` | Oui | Limitation : 5 connexions / 15 min, 3 demandes et 10 saisies de réinitialisation / 15 min |
 | `/distribution/{jeton}`, `/sortie-consommation` | Oui | Jeton régénérable ; compte `ROLE_TECHNIQUE` sans connexion |
 | `/conditions-utilisation`, `/politique-confidentialite` | Oui | Pages statiques |
+| `/health` | Oui | Sonde de santé : `ok` (200) ou `indisponible` (503), sans session ni détail ; vérifie la base (`SELECT 1`) |
 | Toutes les autres routes | Non | `IS_AUTHENTICATED_FULLY` + rôle + contrôle par unité |
 
 ## 04 Contrôles bloquants

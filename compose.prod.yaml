@@ -81,7 +81,7 @@ services:
         - >-
           wget --quiet --output-document=/dev/null
           --header='Host: ${APP_HOSTNAME:-localhost}'
-          http://127.0.0.1:8080/login
+          http://127.0.0.1:8080/health
       interval: 10s
       timeout: 5s
       retries: 6
