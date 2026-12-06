@@ -21,6 +21,7 @@
 | 2026-11-12 | Les agents fusionnent sans nouvel accord une PR à jour sur `main` dont la CI est verte (contrôles de `AGENTS.md` §08 pour nos PR, CI seule pour Dependabot) ; la PR Release Please et la mise en production restent soumises à accord | Remplace « ne jamais fusionner sans accord explicite », contraire aux consignes du propriétaire |
 | 2026-11-12 | Le parcours de recette passe par une suite Playwright (`make test-recette`), pas par le navigateur de l'app : exécution sans validation manuelle à chaque action, mot de passe de recette jamais enregistré | Recette rejouable et traçable ; aucun secret conservé dans le dépôt ni dans les traces |
 | 2026-11-28 | Contrôle `garde-auteur` sur chaque PR vers `main` : seuls passent le propriétaire (sans commit ni poussée d'une App) et Dependabot sur ses fichiers ; actions et images après relance par le propriétaire ; toute la logique reste dans le YAML du workflow, qui ne récupère aucun code | Une PR n'est fusionnable que si son origine est établie ; un script ou une action du dépôt ferait dépendre le contrôle de fichiers qu'il contrôle |
+| 2026-12-06 | La CI et la publication passent `OS_PACKAGE_REFRESH` daté du jour aux images ; la mise à jour des paquets système n'est plus rejouée depuis le cache de construction | Une couche en cache masquait les correctifs de paquets publiés après sa création |
 
 ## 02 Leçons apprises
 
