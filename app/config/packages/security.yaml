@@ -17,6 +17,9 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+        sante:
+            pattern: ^/health$
+            security: false
         main:
             lazy: true
             provider: app_utilisateur_provider
