@@ -14,7 +14,6 @@ concurrency:
 
 env:
   COMPOSE_PROJECT_NAME: scout-market-ci-${{ github.run_id }}-${{ github.run_attempt }}
-  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
   npm_config_fetch_retries: 3
   npm_config_fetch_retry_mintimeout: 10000
   npm_config_fetch_retry_maxtimeout: 60000
@@ -285,11 +284,15 @@ jobs:
       - name: Attendre que l'application soit disponible
         run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors "${APP_BASE_URL}/login"
 
+      - name: Installer les navigateurs Playwright
+        # version des navigateurs donnée par le paquet verrouillé : une montée npm suffit
+        run: npx --no-install playwright install --with-deps chromium firefox
+
       - name: Executer les controles d'accessibilite
-        run: ./scripts/run-playwright-ci.sh test:accessibility
+        run: npm run test:accessibility
 
       - name: Executer les tests E2E
-        run: ./scripts/run-playwright-ci.sh test:e2e
+        run: npm run test:e2e
 
       - name: Conserver les resultats Playwright en cas d'echec
         if: failure()

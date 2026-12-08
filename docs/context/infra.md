@@ -54,8 +54,8 @@ PR ; toute sa logique est dans le YAML, testée par `tests/infrastructure/test_g
 prend donc effet qu'une fois fusionnée. Le rendre obligatoire se règle dans le ruleset de `main`, pas dans le dépôt.
 
 Refus à prévoir : un commit ou une poussée du propriétaire (« Update branch » compris) sur une branche Dependabot, et
-un commit de Dependabot repris sur une autre branche. Pour compléter une montée (par exemple l'image Playwright de la
-CI), reprendre le changement sur une branche neuve, avec des commits à son propre nom (après un `cherry-pick` :
+un commit de Dependabot repris sur une autre branche. Pour compléter une montée (par exemple un fichier que
+Dependabot ne suit pas), reprendre le changement sur une branche neuve, avec des commits à son propre nom (après un `cherry-pick` :
 `git commit --amend --reset-author`).
 Un journal des poussées qui ne remonte pas à la création de la branche est aussi refusé : supprimer la branche puis la
 recréer (Release Please recrée la sienne).
@@ -103,7 +103,7 @@ recréer (Release Please recrée la sienne).
 ## 07 Parcours sur la recette déployée
 
 - `make test-recette` (`npm run test:recette`, dossier `tests/recette/`) rejoue des parcours connectés sur la recette : lecture des pages principales (tableau de bord, denrées, fournisseurs, recettes, menus, unités, stocks, utilisateurs, commande, distribution, profil), ouverture sans enregistrement des formulaires d'édition à sous-collections (denrée, fournisseur, recette, unité, utilisateur, grille de menus), puis création, modification et annulation d'un mouvement de stock, et déconnexion.
-- Lancée par `verificateur` en mode recette (`make test-recette`, une fois le déploiement automatique en recette terminé) avant une promotion ; jamais en production, jamais en CI, et hors `test:e2e` / `test:accessibility` (suites distinctes, `testDir` différent, absentes de `scripts/run-playwright-ci.sh` et de la CI).
+- Lancée par `verificateur` en mode recette (`make test-recette`, une fois le déploiement automatique en recette terminé) avant une promotion ; jamais en production, jamais en CI, et hors `test:e2e` / `test:accessibility` (suites distinctes, `testDir` différent, absentes de la CI).
 - Variables obligatoires, sans valeur par défaut : `RECETTE_URL`, `RECETTE_EMAIL`, `RECETTE_MOT_DE_PASSE`. L'URL doit être en HTTPS et son nom d'hôte contenir le segment `recette` (délimité par `.`, `-` ou le bord du nom ; `recettes-…` est refusé) ; la suite refuse aussi de démarrer si `CI` est défini. Ni trace, ni vidéo, ni capture d'écran (elles enregistreraient le mot de passe ou des données de la recette). En cas d'échec, Playwright écrit tout de même `test-results/recette/**/error-context.md` : la suite supprime l'instantané de page entière (`PLAYWRIGHT_NO_COPY_PROMPT`), mais le fichier garde le message d'erreur et l'extrait ARIA de l'élément testé. Ne pas le partager hors de la machine.
 - Compte de contrôle, secrets et lancement sans saisie : documentation privée du dépôt de déploiement (`RECETTE.md`).
 - Compte de contrôle : un utilisateur `ROLE_ADMIN` dédié, créé à la main en recette (jamais via les changesets de développement), sans changement de mot de passe imposé à la connexion. Il ne sert qu'à cette suite.
