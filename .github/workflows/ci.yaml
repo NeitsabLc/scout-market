@@ -14,6 +14,8 @@ concurrency:
 
 env:
   COMPOSE_PROJECT_NAME: scout-market-ci-${{ github.run_id }}-${{ github.run_attempt }}
+  # Lue par le testeur de recette (une seule ligne, version = @playwright/test du verrou npm) ; la CI ne l'utilise pas.
+  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
   npm_config_fetch_retries: 3
   npm_config_fetch_retry_mintimeout: 10000
   npm_config_fetch_retry_maxtimeout: 60000
@@ -91,6 +93,9 @@ jobs:
 
       - name: Vérifier le contrôle d’auteur des PR
         run: python3 tests/infrastructure/test_garde_auteur.py
+
+      - name: Vérifier l’image Playwright déclarée pour la recette
+        run: python3 tests/infrastructure/test_image_playwright.py
 
       - name: Preparer la configuration de CI
         run: ./scripts/ci-prepare-env.sh

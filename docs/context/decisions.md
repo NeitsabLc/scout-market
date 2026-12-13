@@ -23,6 +23,7 @@
 | 2026-11-28 | Contrôle `garde-auteur` sur chaque PR vers `main` : seuls passent le propriétaire (sans commit ni poussée d'une App) et Dependabot sur ses fichiers ; actions et images après relance par le propriétaire ; toute la logique reste dans le YAML du workflow, qui ne récupère aucun code | Une PR n'est fusionnable que si son origine est établie ; un script ou une action du dépôt ferait dépendre le contrôle de fichiers qu'il contrôle |
 | 2026-12-06 | La CI et la publication passent `OS_PACKAGE_REFRESH` daté du jour aux images ; la mise à jour des paquets système n'est plus rejouée depuis le cache de construction | Une couche en cache masquait les correctifs de paquets publiés après sa création |
 | 2026-12-08 | Les navigateurs de test sont installés sur le runner par le paquet Playwright verrouillé (`playwright install --with-deps`) ; plus d'image Playwright en CI | Dependabot ne montait pas l'image avec le paquet : chaque montée échouait et ne pouvait pas être fusionnée sans reprise |
+| 2026-12-13 | `ci.yaml` garde une ligne `PLAYWRIGHT_IMAGE` (digest d'index, version du `@playwright/test` verrouillé), que la CI n'utilise pas mais que le testeur de recette lit ; `tests/infrastructure/test_image_playwright.py` exige sa présence et l'alignement sur le verrou | Sans elle, le testeur de recette refuse la version et elle ne part pas seule en production ; contrepartie : une montée Dependabot de Playwright reste rouge jusqu'à la reprise de la ligne sur une branche du propriétaire |
 
 ## 02 Leçons apprises
 

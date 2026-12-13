@@ -25,7 +25,7 @@ branche ──PR──▶ CI ──squash──▶ main ──▶ PR Release Ple
 | Workflow / job | Contrôle |
 |---|---|
 | Titre conventionnel | Titre de PR au format Conventional Commits (workflow réutilisable) |
-| Qualite rapide | Version applicative, secrets (Trivy), refus des PHP vulnérables, configuration Compose, audit npm |
+| Qualite rapide | Version applicative, secrets (Trivy), refus des PHP vulnérables, image Playwright de la recette alignée sur le verrou npm, configuration Compose, audit npm |
 | Betterleaks | Recherche de secrets dans l'historique |
 | Validation Liquibase | Changelogs validés sur une base isolée |
 | Tests applicatifs | Audits Composer et ImportMap, mapping Doctrine, assets, PHPStan, style, PHPUnit, Axe, Playwright |
@@ -35,6 +35,7 @@ branche ──PR──▶ CI ──squash──▶ main ──▶ PR Release Ple
 
 - Rapports Trivy publiés dans GitHub Security ; actions épinglées par SHA ; permissions en lecture par défaut.
 - Dependabot : Composer, npm, GitHub Actions, images Docker.
+- `PLAYWRIGHT_IMAGE` (`ci.yaml`) n'est pas utilisée par la CI : le testeur de recette y lance la suite `tests/recette/`. Dependabot ne la suit pas ; à chaque montée de `@playwright/test`, reporter la version et le digest d'index (`docker buildx imagetools inspect`), sinon le contrôle de la qualité rapide échoue.
 - Une version tout juste publiée attend 3 jours avant d'être proposée (`cooldown`) ; les mises à jour de sécurité n'attendent pas.
 - Miroir GitLab SGDF (`miroir-gitlab.yaml`) : chaque push sur `main` et chaque tag `v*` sont recopiés ;
   sur GitLab, `.gitlab-ci.yml` n’exécute que le composant de sécurité PNB (Betterleaks).
