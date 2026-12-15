@@ -35,6 +35,8 @@ branche ──PR──▶ CI ──squash──▶ main ──▶ PR Release Ple
 
 - Rapports Trivy publiés dans GitHub Security ; actions épinglées par SHA ; permissions en lecture par défaut.
 - Dependabot : Composer, npm, GitHub Actions, images Docker.
+  Composer : groupe `symfony`, puis groupe `outils-qualite` (PHP-CS-Fixer, PHPStan, PHPUnit ; développement, mineures et
+  correctives), pour ne pas atteindre la limite de PR ouvertes ; un échec sur un outil retient tout le groupe.
 - `PLAYWRIGHT_IMAGE` (`ci.yaml`) n'est pas utilisée par la CI : le testeur de recette y lance la suite `tests/recette/`. Dependabot ne la suit pas ; à chaque montée de `@playwright/test`, reporter la version et le digest d'index (`docker buildx imagetools inspect`), sinon le contrôle de la qualité rapide échoue.
 - Une version tout juste publiée attend 3 jours avant d'être proposée (`cooldown`) ; les mises à jour de sécurité n'attendent pas.
 - Miroir GitLab SGDF (`miroir-gitlab.yaml`) : chaque push sur `main` et chaque tag `v*` sont recopiés ;
