@@ -8,8 +8,8 @@ case "$version_id" in
     *) printf '%s\n' "Erreur : version PHP illisible." >&2; exit 1 ;;
 esac
 
-if [ "$version_id" -lt 80428 ] || [ "$version_id" -ge 80500 ]; then
-    printf '%s\n' "Erreur : PHP 8.4.28 minimum requis dans la branche 8.4." >&2
+if [ "$version_id" -lt 80429 ] || [ "$version_id" -ge 80500 ]; then
+    printf '%s\n' "Erreur : PHP 8.4.29 minimum requis dans la branche 8.4." >&2
     exit 1
 fi
 
