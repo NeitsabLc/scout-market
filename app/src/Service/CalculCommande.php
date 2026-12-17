@@ -135,14 +135,19 @@ final class CalculCommande
                 }
             }
             $lignes = $this->trierLignes($lignes);
-            foreach ($grilles as &$grille) {
-                $grille['lignes'] = $this->trierLignes($grille['lignes']);
-                usort($grille['unites'], static fn (array $a, array $b): int => strnatcasecmp($a['groupe']->getNom(), $b['groupe']->getNom()));
+            $grillesTriees = [];
+            foreach ($grilles as $grille) {
+                $unites = $grille['unites'];
+                usort($unites, static fn (array $a, array $b): int => strnatcasecmp($a['groupe']->getNom(), $b['groupe']->getNom()));
+                $grillesTriees[] = [
+                    'grille' => $grille['grille'],
+                    'menu' => $grille['menu'],
+                    'lignes' => $this->trierLignes($grille['lignes']),
+                    'unites' => $unites,
+                ];
             }
-            unset($grille);
-            $grilles = array_values($grilles);
-            usort($grilles, static fn (array $a, array $b): int => strnatcasecmp($a['grille']->getLabel(), $b['grille']->getLabel()));
-            $commandes[] = ['menu' => $menu, 'lignes' => $lignes, 'grilles' => $grilles];
+            usort($grillesTriees, static fn (array $a, array $b): int => strnatcasecmp($a['grille']->getLabel(), $b['grille']->getLabel()));
+            $commandes[] = ['menu' => $menu, 'lignes' => $lignes, 'grilles' => $grillesTriees];
         }
 
         return $commandes;

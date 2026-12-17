@@ -138,7 +138,7 @@ final class MenuController extends AbstractController
             } elseif ($grilles->existeAvecLabel($label, $grille)) {
                 $erreurs[] = 'Une grille portant ce libellé existe déjà.';
             }
-            if (null === $dateDebut || null === $dateFin || $dateFin < $dateDebut) {
+            if (!$this->periodeValide($dateDebut, $dateFin)) {
                 $erreurs[] = 'Saisissez une période valide.';
             }
             if (null === $typeDistribution) {
@@ -393,6 +393,11 @@ final class MenuController extends AbstractController
         return $this->redirectToRoute(null === $special ? 'app_grille_menu_modifier' : 'app_grille_menu_speciaux', null !== $special
             ? ['id' => (string) $grille->getId(), 'special' => $special]
             : ['id' => (string) $grille->getId(), 'date' => $date->format('Y-m-d'), 'repas' => (string) $repas->getId()]);
+    }
+
+    private function periodeValide(?\DateTimeImmutable $debut, ?\DateTimeImmutable $fin): bool
+    {
+        return null !== $debut && null !== $fin && $fin >= $debut;
     }
 
     private function date(string $valeur): ?\DateTimeImmutable
