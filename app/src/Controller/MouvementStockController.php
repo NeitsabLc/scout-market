@@ -227,10 +227,10 @@ final class MouvementStockController extends AbstractController
             $detailsParLigne[(string) $detail->getMouvementStockLigne()->getId()][] = $detail;
         }
 
-        $valeurs = null !== $ligneExistante && null !== $mouvementExistant && !$request->isMethod('POST') ? [
-            'type' => $mouvementExistant->getTypeMouvement()->getCode(),
-            'origine' => (string) $mouvementExistant->getOrigineMouvement()->getId(),
-            'groupe' => (string) ($mouvementExistant->getGroupe()?->getId() ?? ''),
+        $valeurs = null !== $ligneExistante && !$request->isMethod('POST') ? [
+            'type' => $ligneExistante->getMouvementStock()->getTypeMouvement()->getCode(),
+            'origine' => (string) $ligneExistante->getMouvementStock()->getOrigineMouvement()->getId(),
+            'groupe' => (string) ($ligneExistante->getMouvementStock()->getGroupe()?->getId() ?? ''),
             'fournisseur' => (string) ($ligneExistante->getReferenceFournisseur()?->getFournisseur()->getId() ?? ''),
         ] : [
             'type' => $request->request->getString('type', 'SORTIE'),
