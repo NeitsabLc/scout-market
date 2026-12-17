@@ -6,8 +6,8 @@ services:
       dockerfile: docker/php/Dockerfile
       target: php-development
       args:
-        PHP_VERSION: "${PHP_VERSION:-8.4.28}"
-        PHP_IMAGE_DIGEST: "${PHP_IMAGE_DIGEST:-sha256:9185c66c60705ef5775fc2f9f92bcda1a3645b3d195abaccecc37485c28eded8}"
+        PHP_VERSION: "${PHP_VERSION:-8.4.29}"
+        PHP_IMAGE_DIGEST: "${PHP_IMAGE_DIGEST:-sha256:fdc474050a363c756dd232a583cb308e233faa8ba61560bd6960d947859e082a}"
     working_dir: /var/www/app
     environment:
       APP_SECRET: "${APP_SECRET:-scout-market-development-secret-change-me}"
