@@ -11,6 +11,10 @@ updates:
     commit-message:
       prefix: "fix"
       include: "scope"
+    ignore:
+      # endroid/qr-code exige PHP 8.5 depuis la 6.2 ; à retirer avec le passage des images à PHP 8.5.
+      - dependency-name: "endroid/qr-code"
+        versions: [">=6.2"]
     groups:
       symfony:
         patterns:
@@ -38,15 +42,18 @@ updates:
     commit-message:
       prefix: "fix"
       include: "scope"
-    groups:
-      tests-navigateur:
-        patterns:
-          - "@axe-core/playwright"
-          - "@playwright/*"
-          - "playwright*"
+    ignore:
+      # Monté à part avec PLAYWRIGHT_IMAGE, que Dependabot ne suit pas (docs/context/infra.md).
+      - dependency-name: "@playwright/*"
         update-types:
-          - minor
-          - patch
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: "playwright*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   - package-ecosystem: github-actions
     directory: /
