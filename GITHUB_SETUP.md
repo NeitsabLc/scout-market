@@ -22,8 +22,8 @@ Configurer une règle de protection ou un ruleset qui :
 
 - impose une pull request mais conserve zéro approbation obligatoire tant que le dépôt repose sur un mainteneur unique ; le mainteneur relit le diff final après le dernier changement et avant la fusion ;
 - exige la résolution des conversations ;
-- exige les contrôles GitHub Actions « Qualité et tests » et
-  « Configuration de production » ;
+- exige les contrôles GitHub Actions « Qualite et tests »,
+  « Configuration de production » et « garde-auteur » ;
 - interdit les push directs, les force-push et la suppression de `main` ;
 - autorise le squash et utilise le titre de la pull request comme message du
   commit fusionné.
