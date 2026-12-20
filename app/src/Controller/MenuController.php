@@ -111,7 +111,7 @@ final class MenuController extends AbstractController
         return $this->render('menu/formulaire_grille.html.twig', [
             'label' => $label, 'dateDebut' => $dateDebut, 'dateFin' => $dateFin, 'erreurs' => $erreurs,
             'typeDistribution' => $typeDistribution, 'typesDistribution' => TypeDistributionMenu::choix(),
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/menus/grilles/{id}/parametres', name: 'app_grille_menu_parametres', requirements: ['id' => '[0-9a-fA-F-]{36}'], methods: ['GET', 'POST'])]
@@ -159,7 +159,7 @@ final class MenuController extends AbstractController
         return $this->render('menu/formulaire_grille.html.twig', [
             'grille' => $grille, 'label' => $label, 'dateDebut' => $dateDebut, 'dateFin' => $dateFin, 'erreurs' => $erreurs,
             'typeDistribution' => $typeDistribution, 'typesDistribution' => TypeDistributionMenu::choix(),
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/menus/grilles/{id}/dupliquer', name: 'app_grille_menu_dupliquer', requirements: ['id' => '[0-9a-fA-F-]{36}'], methods: ['POST'])]

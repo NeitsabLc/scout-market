@@ -15,6 +15,28 @@ test('des identifiants incorrects sont refusés', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Identifiants incorrects.');
 });
 
+test('la demande de lien de réinitialisation affiche sa confirmation sans l’effacer', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/mot-de-passe-oublie');
+  await page.getByLabel('Adresse électronique').fill('inconnu@example.test');
+  await page.getByRole('button', { name: 'Envoyer le lien' }).click();
+  const confirmation = page.getByRole('status');
+  await expect(confirmation).toContainText('Si un compte actif correspond à cette adresse');
+  await page.clock.runFor(10_000);
+  await expect(confirmation).toBeVisible();
+});
+
+test('un mot de passe refusé affiche ses erreurs', async ({ page }) => {
+  await seConnecter(page, comptes.administrateur);
+  await page.goto('/modifier-mon-mot-de-passe');
+  await page.getByLabel('Mot de passe actuel').fill(`${motDePasse}-incorrect`);
+  await page.getByLabel('Nouveau mot de passe').fill('mot-de-passe-trop-simple');
+  await page.getByLabel('Confirmer le mot de passe').fill('confirmation-differente');
+  await page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
+  await expect(page.getByRole('alert')).toContainText('Le mot de passe actuel est incorrect.');
+  await expect(page.getByRole('alert')).toContainText('Les deux mots de passe ne correspondent pas.');
+});
+
 test('la navigation Scout Market regroupe les fonctions d’intendance', async ({ page }) => {
   await seConnecter(page, comptes.administrateur);
   const navigation = page.getByRole('navigation', { name: 'Navigation principale' });

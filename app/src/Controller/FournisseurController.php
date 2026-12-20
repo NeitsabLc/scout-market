@@ -124,7 +124,7 @@ final class FournisseurController extends AbstractController
             'afficher_inactifs' => $afficherInactifs,
             'donnees' => $donnees,
             'erreurs' => $erreurs,
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/fournisseurs/{id}/desactiver', name: 'app_fournisseur_desactiver', methods: ['POST'])]

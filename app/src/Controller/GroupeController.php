@@ -275,7 +275,7 @@ final class GroupeController extends AbstractController
             'choix_repas_par_mode' => $choixRepasParMode,
             'donnees' => $donnees,
             'erreurs' => $erreurs,
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/groupes/{id}/supprimer', name: 'app_groupes_supprimer', methods: ['POST'])]
