@@ -164,7 +164,121 @@ final class ConnexionTest extends WebTestCase
         ]);
         $client->submit($formulaire);
 
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[role="alert"]', 'Le mot de passe actuel est incorrect.');
+    }
+
+    public function testLaDemandeDeLienRedirigeVersLaMemeConfirmationQueLeCompteExisteOuNon(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => $this->adresseIpUnique()]);
+        $utilisateur = $this->creerUtilisateur();
+        $confirmations = [];
+
+        try {
+            foreach ([$utilisateur->getEmail(), 'inconnu-'.bin2hex(random_bytes(5)).'@example.test'] as $email) {
+                $crawler = $client->request('GET', '/mot-de-passe-oublie');
+                self::assertSelectorNotExists('[role="status"]');
+                $client->submit($crawler->selectButton('Envoyer le lien')->form(['email' => $email]));
+
+                self::assertResponseRedirects('/mot-de-passe-oublie');
+                $crawler = $client->followRedirect();
+                self::assertResponseIsSuccessful();
+                self::assertSelectorNotExists('input[name="email"]');
+                $confirmations[] = $crawler->filter('#contenu-principal')->html();
+            }
+
+            self::assertStringContainsString('Si un compte actif correspond à cette adresse', $confirmations[0]);
+            self::assertSame($confirmations[0], $confirmations[1]);
+
+            $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+            $entityManager->clear();
+            $compte = $entityManager->find(Utilisateur::class, $utilisateur->getId());
+            self::assertInstanceOf(Utilisateur::class, $compte);
+            self::assertNotNull($compte->getJetonReinitialisation(), 'Le compte existant doit avoir reçu un lien.');
+        } finally {
+            $this->supprimerUtilisateur($utilisateur);
+        }
+    }
+
+    public function testUnNouveauMotDePasseRefuseAfficheLesErreursPuisUnValideRedirige(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => $this->adresseIpUnique()]);
+        $jeton = bin2hex(random_bytes(32));
+        $utilisateur = $this->creerUtilisateur($jeton);
+
+        try {
+            $crawler = $client->request('GET', '/reinitialiser-mot-de-passe/'.$jeton);
+            $client->submit($crawler->selectButton('Activer mon espace')->form([
+                'mot_de_passe' => 'trop-simple-sans-majuscule',
+                'confirmation' => 'different-sans-majuscule',
+            ]));
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role="alert"]', 'Le mot de passe doit contenir au moins 12 caractères');
+            self::assertSelectorTextContains('[role="alert"]', 'Les deux mots de passe ne correspondent pas.');
+
+            $client->submit($client->getCrawler()->selectButton('Activer mon espace')->form([
+                'mot_de_passe' => 'Nouveau?ScoutMarket2026',
+                'confirmation' => 'Nouveau?ScoutMarket2026',
+            ]));
+
+            self::assertResponseRedirects('/login');
+            $client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Votre mot de passe a été mis à jour.');
+        } finally {
+            $this->supprimerUtilisateur($utilisateur);
+        }
+    }
+
+    public function testUnLienExpireAvantLEnvoiAfficheQueLeLienEstInvalide(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => $this->adresseIpUnique()]);
+        $jeton = bin2hex(random_bytes(32));
+        $utilisateur = $this->creerUtilisateur($jeton, '-1 minute');
+
+        try {
+            $client->request('GET', '/reinitialiser-mot-de-passe/'.$jeton);
+            self::assertResponseIsSuccessful();
+            $client->request('POST', '/reinitialiser-mot-de-passe/'.$jeton);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role="alert"]', 'Ce lien est invalide ou a expiré.');
+        } finally {
+            $this->supprimerUtilisateur($utilisateur);
+        }
+    }
+
+    private function adresseIpUnique(): string
+    {
+        // Le compteur de tentatives est conservé entre deux exécutions : une adresse par test évite un refus 429.
+        return sprintf('10.%d.%d.%d', random_int(0, 255), random_int(0, 255), random_int(1, 254));
+    }
+
+    private function creerUtilisateur(?string $jeton = null, string $expiration = '+1 hour'): Utilisateur
+    {
+        $utilisateur = (new Utilisateur())
+            ->setPrenom('Compte')
+            ->setNom('Test')
+            ->setEmail('mot-de-passe-'.bin2hex(random_bytes(5)).'@example.test')
+            ->setRole(Utilisateur::ROLE_ADMIN)
+            ->setPassword('mot-de-passe-inutilisable');
+        if (null !== $jeton) {
+            $utilisateur->definirJetonReinitialisation($jeton, new \DateTimeImmutable($expiration));
+        }
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($utilisateur);
+        $entityManager->flush();
+
+        return $utilisateur;
+    }
+
+    private function supprimerUtilisateur(Utilisateur $utilisateur): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $persistant = $entityManager->find(Utilisateur::class, $utilisateur->getId());
+        if ($persistant instanceof Utilisateur) {
+            $entityManager->remove($persistant);
+            $entityManager->flush();
+        }
     }
 }

@@ -38,7 +38,6 @@ final class MotDePasseController extends AbstractController
         MailerInterface $mailer,
         EntityManagerInterface $entityManager,
     ): Response {
-        $envoye = false;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('mot_de_passe_oublie', $request->request->getString('_token'))) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
@@ -62,10 +61,12 @@ final class MotDePasseController extends AbstractController
                     ->htmlTemplate('emails/reinitialisation_mot_de_passe.html.twig')
                     ->context(['utilisateur' => $utilisateur, 'lien_reinitialisation' => $lienReinitialisation]));
             }
-            $envoye = true;
+            $this->addFlash('lien_reinitialisation_demande', 'Si un compte actif correspond à cette adresse, un lien valable une heure vient d’être envoyé.');
+
+            return $this->redirectToRoute('app_mot_de_passe_oublie');
         }
 
-        return $this->render('securite/mot_de_passe_oublie.html.twig', ['envoye' => $envoye]);
+        return $this->render('securite/mot_de_passe_oublie.html.twig');
     }
 
     #[Route('/reinitialiser-mot-de-passe/{jeton}', name: 'app_reinitialiser_mot_de_passe', methods: ['GET', 'POST'])]
@@ -85,7 +86,11 @@ final class MotDePasseController extends AbstractController
             return $this->redirectToRoute('app_tableau_de_bord');
         }
         if (!$utilisateur instanceof Utilisateur || !$utilisateur->jetonReinitialisationEstValide($jeton)) {
-            return $this->render('securite/reinitialiser_mot_de_passe.html.twig', ['jeton_valide' => false, 'erreurs' => []]);
+            return $this->render(
+                'securite/reinitialiser_mot_de_passe.html.twig',
+                ['jeton_valide' => false, 'erreurs' => []],
+                $request->isMethod('POST') ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null,
+            );
         }
 
         $erreurs = [];
@@ -112,7 +117,7 @@ final class MotDePasseController extends AbstractController
             'jeton_valide' => true,
             'utilisateur' => $utilisateur,
             'erreurs' => $erreurs,
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/modifier-mon-mot-de-passe', name: 'app_modifier_mot_de_passe', methods: ['GET', 'POST'])]
@@ -152,7 +157,7 @@ final class MotDePasseController extends AbstractController
         return $this->render('securite/modifier_mot_de_passe.html.twig', [
             'premiere_connexion' => $utilisateur->isChangementMotDePasseRequis(),
             'erreurs' => $erreurs,
-        ]);
+        ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /** @return list<string> */

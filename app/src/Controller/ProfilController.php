@@ -106,6 +106,6 @@ final class ProfilController extends AbstractController
             'donnees' => $donnees,
             'erreurs_informations' => $erreursInformations,
             'erreurs_mot_de_passe' => $erreursMotDePasse,
-        ]);
+        ], [] === $erreursInformations && [] === $erreursMotDePasse ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }
