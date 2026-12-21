@@ -20,4 +20,6 @@ ADD --checksum=sha256:9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95
 
 COPY database/changelog /liquibase/changelog
 
+ENV LIQUIBASE_ANALYTICS_ENABLED=false
+
 USER liquibase
