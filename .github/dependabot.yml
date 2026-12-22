@@ -73,8 +73,12 @@ updates:
           - minor
           - patch
 
+  # Les trois images en une seule PR groupée : un seul rebase par semaine au lieu de trois.
   - package-ecosystem: docker
-    directory: /docker/php
+    directories:
+      - /docker/php
+      - /docker/postgres
+      - /docker/liquibase
     schedule:
       interval: weekly
     cooldown:
@@ -83,25 +87,7 @@ updates:
     commit-message:
       prefix: "fix"
       include: "scope"
-
-  - package-ecosystem: docker
-    directory: /docker/postgres
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 3
-    target-branch: main
-    commit-message:
-      prefix: "fix"
-      include: "scope"
-
-  - package-ecosystem: docker
-    directory: /docker/liquibase
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 3
-    target-branch: main
-    commit-message:
-      prefix: "fix"
-      include: "scope"
+    groups:
+      images-docker:
+        patterns:
+          - "*"
