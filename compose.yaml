@@ -110,6 +110,7 @@ services:
       LIQUIBASE_COMMAND_PASSWORD: "${POSTGRES_PASSWORD}"
       LIQUIBASE_COMMAND_CHANGELOG_FILE: "db.changelog-master.yaml"
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: "public"
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
     depends_on:
       database:
         condition: service_healthy
