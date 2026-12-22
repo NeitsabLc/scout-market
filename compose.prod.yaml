@@ -37,7 +37,7 @@ services:
     tmpfs:
       - /tmp:mode=1777
       - /var/www/app/var/cache:mode=0770,uid=33,gid=33
-      - /var/www/app/var/log:mode=0770,uid=33,gid=33
+      - /var/www/app/var/log:mode=0770,uid=33,gid=33,size=16m
     mem_limit: 512m
     cpus: 1.0
     pids_limit: 128
@@ -128,7 +128,7 @@ services:
     tmpfs:
       - /tmp:mode=1777
       - /var/www/app/var/cache:mode=0770,uid=33,gid=33
-      - /var/www/app/var/log:mode=0770,uid=33,gid=33
+      - /var/www/app/var/log:mode=0770,uid=33,gid=33,size=16m
     mem_limit: 256m
     cpus: 0.5
     pids_limit: 64
