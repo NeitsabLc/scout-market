@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Repository\UtilisateurRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
@@ -18,7 +19,7 @@ use Symfony\Component\Uid\UuidV7;
 #[ORM\Index(name: 'idx_utilisateur_groupe', columns: ['groupe_id'])]
 #[ORM\Index(name: 'idx_utilisateur_jeton_reinitialisation', columns: ['jeton_reinitialisation'])]
 #[ORM\HasLifecycleCallbacks]
-class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public const ROLE_GESTIONNAIRE = 'ROLE_GESTIONNAIRE';
     public const ROLE_GROUPE = 'ROLE_GROUPE';
@@ -273,6 +274,20 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function actualiserDateModification(): void
     {
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * Decides on each request whether the session user still matches the stored account.
+     * Implementing this replaces Symfony's default comparison, hence identifier, password and roles.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $user->isActif()
+            && $user->getUserIdentifier() === $this->getUserIdentifier()
+            && $user->getPassword() === $this->getPassword()
+            && count($user->getRoles()) === count($this->roles)
+            && [] === array_diff($user->getRoles(), $this->roles);
     }
 
     public function eraseCredentials(): void

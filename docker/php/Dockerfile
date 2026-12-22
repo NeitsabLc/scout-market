@@ -97,6 +97,7 @@ RUN : > .env \
 
 FROM php-base AS php-production
 
+COPY docker/php/php-fpm.conf /usr/local/etc/php-fpm.d/zz-scout-market.conf
 COPY docker/php/maintenance.sh /usr/local/bin/scout-market-maintenance
 COPY --from=app-builder --chown=www-data:www-data /var/www/app /var/www/app
 

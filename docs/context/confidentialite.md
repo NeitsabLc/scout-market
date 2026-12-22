@@ -44,6 +44,9 @@ par des effectifs.
 - Purges lancées chaque jour par le service `maintenance` (`docker/php/maintenance.sh`).
 - Accès par rôles (`ROLE_ADMIN`, `ROLE_GESTIONNAIRE`, `ROLE_GROUPE`) ; un responsable d'unité ne voit que son unité.
 - Mots de passe hachés ; données sensibles masquées dans les journaux (`Logging/SensitiveDataProcessor.php`).
+- Journaux applicatifs de production écrits sur la sortie d'erreur et gardés par le pilote `json-file` de Docker :
+  au plus 5 fichiers de 10 Mo par conteneur, les plus anciens écrasés ; aucune durée garantie ; effacés quand le
+  conteneur est recréé (chaque déploiement). Données sensibles masquées par `SensitiveDataProcessor`.
 - Rôles PostgreSQL séparés ; l'application ne peut pas modifier le schéma.
 - Sauvegardes chiffrées avec `age` ; la clé privée reste hors du serveur.
 - Aucune donnée réelle dans le dépôt : jeux de données fictifs uniquement.

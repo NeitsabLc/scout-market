@@ -100,6 +100,12 @@ jobs:
       - name: Vérifier la série Symfony
         run: python3 tests/infrastructure/test_serie_symfony.py
 
+      - name: Vérifier que les répertoires de journaux de production sont bornés
+        run: python3 tests/infrastructure/test_journaux_production.py
+
+      - name: Vérifier les exceptions Trivy
+        run: python3 tests/infrastructure/test_exceptions_trivy.py
+
       - name: Preparer la configuration de CI
         run: ./scripts/ci-prepare-env.sh
 

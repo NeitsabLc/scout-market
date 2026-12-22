@@ -436,7 +436,13 @@ class DepotTest(unittest.TestCase):
 
     def test_les_dossiers_docker_de_dependabot_sont_couverts(self):
         blocs = (RACINE / ".github/dependabot.yml").read_text(encoding="utf-8").split("- package-ecosystem:")
-        dossiers = [re.search(r"\n    directory: (\S+)", bloc)[1] for bloc in blocs if bloc.strip().startswith("docker\n")]
+        dossiers = []
+        for bloc in blocs:
+            if not bloc.strip().startswith("docker\n"):
+                continue
+            unique = re.search(r"\n    directory: (\S+)", bloc)
+            liste = re.search(r"\n    directories:\n((?:      - \S+\n)+)", bloc)
+            dossiers += [unique[1]] if unique else re.findall(r"- (\S+)", liste[1])
         self.assertTrue(dossiers)
         couverts = {str(Path(nom).parent).lstrip(".") for nom in DOCKERFILES}
         for dossier in dossiers:
