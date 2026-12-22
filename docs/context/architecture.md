@@ -75,6 +75,10 @@ scout-market/
   `BACKUP_AGE_RECIPIENT` (clé publique de chiffrement des sauvegardes).
 - Images : versions et digests épinglés (`*_VERSION`, `*_IMAGE_DIGEST`) ; la livraison utilise des images GHCR par digest.
 - Sécurité : `app/config/packages/security.yaml`, CSP dans `Security/ContentSecurityPolicySubscriber.php`.
+  La session est revérifiée à chaque requête (`Utilisateur::isEqualTo`) : compte actif, identifiant, mot de passe et rôles inchangés.
+- Journaux de production : JSON sur la sortie d'erreur (`config/packages/monolog.yaml`), collectés et tournés par le pilote
+  `json-file` de Docker (`compose.prod.yaml`) ; `docker/php/php-fpm.conf` évite la coupure des lignes longues.
+  `var/log` reste un tmpfs de taille bornée, sans journal attendu.
 
 ## 06 Données
 

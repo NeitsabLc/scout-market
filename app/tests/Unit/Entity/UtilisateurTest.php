@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Entity;
 
 use App\Entity\Utilisateur;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Uid\UuidV7;
 
 final class UtilisateurTest extends TestCase
@@ -55,5 +56,36 @@ final class UtilisateurTest extends TestCase
 
         $utilisateur->setActif(true);
         self::assertNull($utilisateur->getDesactiveAt());
+    }
+
+    public function testDeuxEtatsIdentiquesDUnCompteActifSontEquivalents(): void
+    {
+        self::assertTrue($this->compteConnecte()->isEqualTo($this->compteConnecte()));
+    }
+
+    public function testToutChangementSensibleDUnCompteLeRendDifferent(): void
+    {
+        $compte = $this->compteConnecte();
+
+        self::assertFalse($compte->isEqualTo($this->compteConnecte()->setActif(false)), 'compte inactif');
+        self::assertFalse($compte->isEqualTo($this->compteConnecte()->setEmail('autre@example.test')), 'identifiant');
+        self::assertFalse($compte->isEqualTo($this->compteConnecte()->setPassword('autre-empreinte')), 'mot de passe');
+        self::assertFalse($compte->isEqualTo($this->compteConnecte()->setRole(Utilisateur::ROLE_GROUPE)), 'rôle');
+        self::assertFalse($compte->isEqualTo(new InMemoryUser('compte@example.test', 'empreinte', [Utilisateur::ROLE_ADMIN])), 'classe');
+    }
+
+    public function testUnCompteInactifNEstJamaisEquivalentMemeALuiMeme(): void
+    {
+        $compte = $this->compteConnecte()->setActif(false);
+
+        self::assertFalse($compte->isEqualTo($compte));
+    }
+
+    private function compteConnecte(): Utilisateur
+    {
+        return (new Utilisateur())
+            ->setEmail('compte@example.test')
+            ->setPassword('empreinte')
+            ->setRole(Utilisateur::ROLE_ADMIN);
     }
 }
