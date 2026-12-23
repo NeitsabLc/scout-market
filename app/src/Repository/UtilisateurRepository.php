@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Utilisateur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
 
@@ -31,6 +32,8 @@ final class UtilisateurRepository extends ServiceEntityRepository implements Use
     {
         return $this->createQueryBuilder('utilisateur')
             ->leftJoin('utilisateur.groupe', 'groupe')->addSelect('groupe')
+            ->andWhere('utilisateur.roles <> :rolesTechniques')
+            ->setParameter('rolesTechniques', [Utilisateur::ROLE_TECHNIQUE], Types::JSONB)
             ->orderBy('utilisateur.nom', 'ASC')
             ->addOrderBy('utilisateur.prenom', 'ASC')
             ->getQuery()->getResult();

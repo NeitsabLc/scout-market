@@ -20,3 +20,6 @@ databaseChangeLog:
   - include:
       file: V007__type_denree_hygiene.sql
       relativeToChangelogFile: true
+  - include:
+      file: V008__compte_technique_sans_mot_de_passe.sql
+      relativeToChangelogFile: true
