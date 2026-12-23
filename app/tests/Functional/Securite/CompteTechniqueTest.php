@@ -112,6 +112,74 @@ final class CompteTechniqueTest extends WebTestCase
         self::assertNull(password_get_info($empreinte)['algo']);
     }
 
+    public function testLaDemandeDeLienPourLeCompteTechniqueNEnvoieRien(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => $this->adresseIpUnique()]);
+        $crawler = $client->request('GET', '/mot-de-passe-oublie');
+
+        try {
+            $client->submit($crawler->selectButton('Envoyer le lien')->form(['email' => self::EMAIL_TECHNIQUE]));
+
+            self::assertEmailCount(0);
+            self::assertResponseRedirects('/mot-de-passe-oublie');
+            $client->followRedirect();
+            self::assertSelectorTextContains('#contenu-principal', 'Si un compte actif correspond à cette adresse');
+            self::assertNull($this->colonneTechnique('jeton_reinitialisation'));
+        } finally {
+            $this->effacerJetonTechnique();
+        }
+    }
+
+    public function testUnLienDeReinitialisationDuCompteTechniqueEstInvalide(): void
+    {
+        $client = static::createClient([], ['REMOTE_ADDR' => $this->adresseIpUnique()]);
+        $jeton = bin2hex(random_bytes(32));
+        $this->connexion()->executeStatement(
+            'UPDATE scout_market.utilisateur
+             SET jeton_reinitialisation = :empreinte, expiration_jeton_reinitialisation = :expiration
+             WHERE email = :email',
+            [
+                'empreinte' => hash('sha256', $jeton),
+                'expiration' => (new \DateTimeImmutable('+1 hour'))->format('Y-m-d H:i:sP'),
+                'email' => self::EMAIL_TECHNIQUE,
+            ],
+        );
+        $motDePasseInitial = $this->colonneTechnique('mot_de_passe');
+
+        try {
+            $client->request('GET', '/reinitialiser-mot-de-passe/'.$jeton);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('[role="alert"]', 'Ce lien est invalide ou a expiré.');
+            self::assertSelectorNotExists('input[name="mot_de_passe"]');
+
+            $client->request('POST', '/reinitialiser-mot-de-passe/'.$jeton, [
+                'mot_de_passe' => 'Nouveau?ScoutMarket2026',
+                'confirmation' => 'Nouveau?ScoutMarket2026',
+            ]);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame($motDePasseInitial, $this->colonneTechnique('mot_de_passe'));
+        } finally {
+            $this->effacerJetonTechnique();
+        }
+    }
+
+    private function adresseIpUnique(): string
+    {
+        return sprintf('10.%d.%d.%d', random_int(0, 255), random_int(0, 255), random_int(1, 254));
+    }
+
+    private function effacerJetonTechnique(): void
+    {
+        $this->connexion()->executeStatement(
+            'UPDATE scout_market.utilisateur
+             SET jeton_reinitialisation = NULL, expiration_jeton_reinitialisation = NULL
+             WHERE email = :email',
+            ['email' => self::EMAIL_TECHNIQUE],
+        );
+    }
+
     private function clientAdministrateur(): KernelBrowser
     {
         $client = static::createClient();

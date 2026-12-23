@@ -44,7 +44,7 @@ final class MotDePasseController extends AbstractController
             }
 
             $utilisateur = $utilisateurs->loadUserByIdentifier($request->request->getString('email'));
-            if ($utilisateur instanceof Utilisateur && $utilisateur->isActif()) {
+            if ($utilisateur instanceof Utilisateur && $utilisateur->isActif() && Utilisateur::ROLE_TECHNIQUE !== $utilisateur->getRole()) {
                 $jeton = bin2hex(random_bytes(32));
                 $utilisateur->definirJetonReinitialisation($jeton, new \DateTimeImmutable('+1 hour'));
                 $entityManager->flush();
@@ -85,7 +85,7 @@ final class MotDePasseController extends AbstractController
 
             return $this->redirectToRoute('app_tableau_de_bord');
         }
-        if (!$utilisateur instanceof Utilisateur || !$utilisateur->jetonReinitialisationEstValide($jeton)) {
+        if (!$utilisateur instanceof Utilisateur || Utilisateur::ROLE_TECHNIQUE === $utilisateur->getRole() || !$utilisateur->jetonReinitialisationEstValide($jeton)) {
             return $this->render(
                 'securite/reinitialiser_mot_de_passe.html.twig',
                 ['jeton_valide' => false, 'erreurs' => []],
