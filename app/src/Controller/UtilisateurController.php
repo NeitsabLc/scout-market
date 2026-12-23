@@ -36,6 +36,7 @@ final class UtilisateurController extends AbstractController
         if (null !== $id && !$utilisateurRoute instanceof Utilisateur) {
             throw $this->createNotFoundException('Utilisateur introuvable.');
         }
+        $this->refuserCompteTechnique($utilisateurRoute);
 
         $donnees = [
             'utilisateur_id' => $request->request->getString('utilisateur_id', $id ?? ''),
@@ -55,12 +56,13 @@ final class UtilisateurController extends AbstractController
         }
         $erreurs = [];
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('creer_utilisateur', $request->request->getString('_token'))) {
-                throw $this->createAccessDeniedException('Jeton CSRF invalide.');
-            }
             $utilisateurModifie = '' === $donnees['utilisateur_id'] ? null : (Uuid::isValid($donnees['utilisateur_id']) ? $utilisateurs->find($donnees['utilisateur_id']) : null);
             if ('' !== $donnees['utilisateur_id'] && !$utilisateurModifie instanceof Utilisateur) {
                 throw $this->createNotFoundException('Utilisateur introuvable.');
+            }
+            $this->refuserCompteTechnique($utilisateurModifie);
+            if (!$this->isCsrfTokenValid('creer_utilisateur', $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
             if ('' === $donnees['prenom'] || mb_strlen($donnees['prenom']) > 100 || '' === $donnees['nom'] || mb_strlen($donnees['nom']) > 100) {
                 $erreurs[] = 'Le prénom et le nom sont obligatoires et limités à 100 caractères.';
@@ -106,6 +108,7 @@ final class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/statut', name: 'app_utilisateurs_statut', methods: ['POST'])]
     public function changerStatut(Utilisateur $utilisateur, Request $request, EntityManagerInterface $entityManager): Response
     {
+        $this->refuserCompteTechnique($utilisateur);
         if (!$this->isCsrfTokenValid('statut_utilisateur_'.$utilisateur->getId(), $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
@@ -123,6 +126,7 @@ final class UtilisateurController extends AbstractController
     #[Route('/utilisateurs/{id}/invitation', name: 'app_utilisateur_invitation', methods: ['POST'])]
     public function renvoyerInvitation(Utilisateur $utilisateur, Request $request, InvitationUtilisateur $invitation): Response
     {
+        $this->refuserCompteTechnique($utilisateur);
         if (!$this->isCsrfTokenValid('invitation_utilisateur_'.$utilisateur->getId(), $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
@@ -131,5 +135,13 @@ final class UtilisateurController extends AbstractController
         $this->addFlash('success', sprintf('Une nouvelle invitation a été envoyée à %s.', $utilisateur->getEmail()));
 
         return $this->redirectToRoute('app_utilisateur_modifier', ['id' => $utilisateur->getId()]);
+    }
+
+    /** Le compte technique ne se gère pas depuis l’administration. */
+    private function refuserCompteTechnique(?Utilisateur $utilisateur): void
+    {
+        if (Utilisateur::ROLE_TECHNIQUE === $utilisateur?->getRole()) {
+            throw $this->createNotFoundException('Utilisateur introuvable.');
+        }
     }
 }
