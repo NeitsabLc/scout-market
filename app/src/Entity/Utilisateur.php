@@ -25,6 +25,8 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     public const ROLE_GROUPE = 'ROLE_GROUPE';
     public const ROLE_ADMIN = 'ROLE_ADMIN';
     public const ROLE_TECHNIQUE = 'ROLE_TECHNIQUE';
+    /** Compte sans connexion auquel sont attribuées les sorties de distribution publiques. */
+    public const IDENTIFIANT_SAISIE_DISTRIBUTION = 'saisie-consommation@scout-market.local';
 
     private const ROLES_AUTORISES = [
         self::ROLE_GESTIONNAIRE,

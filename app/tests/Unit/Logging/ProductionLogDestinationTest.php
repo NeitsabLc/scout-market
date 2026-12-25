@@ -23,13 +23,27 @@ final class ProductionLogDestinationTest extends TestCase
         $gestionnaires = $this->gestionnaires();
         $flux = array_filter($gestionnaires, static fn (array $gestionnaire): bool => 'stream' === $gestionnaire['type']);
 
-        self::assertSame(['nested', 'deprecation'], array_keys($flux));
+        self::assertEqualsCanonicalizing(['nested', 'deprecation', 'securite'], array_keys($flux));
         foreach ($flux as $nom => $gestionnaire) {
             self::assertSame('php://stderr', $gestionnaire['path'] ?? null, $nom);
             self::assertSame('monolog.formatter.json', $gestionnaire['formatter'] ?? null, $nom);
         }
         self::assertSame('fingers_crossed', $gestionnaires['main']['type']);
         self::assertSame('nested', $gestionnaires['main']['handler']);
+    }
+
+    public function testLeCanalSecuriteEstEcritEnJsonAuNiveauInfoHorsDuTampon(): void
+    {
+        $gestionnaires = $this->gestionnaires();
+
+        self::assertArrayHasKey('securite', $gestionnaires);
+        self::assertSame('stream', $gestionnaires['securite']['type']);
+        self::assertSame('php://stderr', $gestionnaires['securite']['path'] ?? null);
+        self::assertSame('info', $gestionnaires['securite']['level'] ?? null);
+        self::assertSame('monolog.formatter.json', $gestionnaires['securite']['formatter'] ?? null);
+        self::assertSame(['securite'], $gestionnaires['securite']['channels'] ?? null);
+        self::assertContains('!securite', $gestionnaires['main']['channels']);
+        self::assertContains('!deprecation', $gestionnaires['main']['channels']);
     }
 
     /** @return array<string, array<string, mixed>> */

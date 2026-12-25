@@ -284,8 +284,27 @@ jobs:
             -e "LIQUIBASE_COMMAND_URL=jdbc:postgresql://database:5432/${TEST_DATABASE}" \
             liquibase update --context-filter=dev
 
+      # PCOV ne sert qu'à la mesure : installé dans le conteneur de test, jamais dans les images livrées.
+      - name: Installer PCOV dans le conteneur de test
+        run: |
+          docker compose exec --no-TTY --user root php sh -ec '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends $PHPIZE_DEPS >/dev/null
+            cd /tmp
+            curl -fsSL --retry 3 -o pcov-1.0.12.tgz https://pecl.php.net/get/pcov-1.0.12.tgz
+            echo "23255c8c9335a9636ccb743f5302436a97a582a0bbde9869485be911bbc15da8  pcov-1.0.12.tgz" | sha256sum -c -
+            pecl install ./pcov-1.0.12.tgz >/dev/null
+          '
+
       - name: Executer les tests
-        run: docker compose exec --no-TTY php php bin/phpunit
+        run: >-
+          docker compose exec --no-TTY php
+          php -d extension=pcov -d pcov.directory=/var/www/app/src bin/phpunit
+          --coverage-text --only-summary-for-coverage-text
+          --coverage-clover /tmp/couverture.xml
+
+      - name: Verifier le seuil de couverture des tests PHP
+        run: docker compose exec --no-TTY php cat /tmp/couverture.xml | python3 scripts/verifier-couverture.py 76
 
       - name: Initialiser les donnees de controle
         run: |

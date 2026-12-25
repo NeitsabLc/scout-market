@@ -69,6 +69,24 @@
 
 - Journaliser les échecs de connexion, les refus d'accès et les actions d'administration, sans donnée personnelle ni secret.
 - Alerte en cas de série d'échecs ou d'erreurs serveur ; journaux conservés selon `confidentialite.md`.
+- Les événements de sécurité passent par le canal `securite` (`Security/JournalSecurite.php`), niveau `info`,
+  JSON sur la sortie d'erreur, hors du tampon `fingers_crossed`. Le message et `context.evenement` portent le nom
+  de l'événement :
+
+| Événement | Champs |
+|---|---|
+| `connexion_reussie`, `deconnexion`, `mot_de_passe_modifie`, `reinitialisation_effectuee` | `utilisateur`, `role` |
+| `connexion_echouee`, `connexion_limitee`, `reinitialisation_demandee` | `empreinte_identifiant`, `empreinte_source` |
+| `acces_refuse` (403 d'un compte connecté, ou refus CSRF anonyme de la saisie publique, de la demande de lien et de la réinitialisation) | `route`, `methode`, `authentifie`, et `utilisateur`, `role` si connecté |
+| `limitation_debit` (429) | `route`, `methode`, `empreinte_source` |
+| `utilisateur_cree`, `utilisateur_modifie`, `utilisateur_active`, `utilisateur_desactive`, `invitation_envoyee` | `acteur`, `cible` ; `role` à la création ; `role_precedent` et `role` si le rôle change |
+| `jeton_distribution_regenere` | `acteur` |
+
+- `utilisateur`, `acteur` et `cible` sont des UUID de compte. Les empreintes sont des HMAC-SHA256 tronqués à
+  16 caractères hexadécimaux, avec une clé dérivée du secret de l'application : elles rapprochent les tentatives
+  d'un même identifiant ou d'une même source sans les révéler, et changent si le secret change.
+- Jamais d'adresse électronique, de nom, d'adresse IP, de jeton ni de mot de passe dans ce canal.
+- La redirection d'un anonyme vers la connexion n'est pas journalisée.
 
 ### A10 — Conditions exceptionnelles
 
@@ -114,7 +132,7 @@
 | Point d'entrée | Public | Protection |
 |---|---|---|
 | `/login`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe/…` | Oui | Limitation : 5 connexions / 15 min, 3 demandes et 10 saisies de réinitialisation / 15 min |
-| `/distribution/{jeton}`, `/sortie-consommation` | Oui | Jeton régénérable ; compte `ROLE_TECHNIQUE` sans connexion |
+| `/distribution/{jeton}`, `/sortie-consommation` | Oui | Jeton régénérable ; CSRF ; 30 envois / min ; quantités plafonnées et date fixée par le serveur ; compte `ROLE_TECHNIQUE` sans connexion |
 | `/conditions-utilisation`, `/politique-confidentialite` | Oui | Pages statiques |
 | `/health` | Oui | Sonde de santé : `ok` (200) ou `indisponible` (503), sans session ni détail ; vérifie la base (`SELECT 1`) |
 | Toutes les autres routes | Non | `IS_AUTHENTICATED_FULLY` + rôle + contrôle par unité |

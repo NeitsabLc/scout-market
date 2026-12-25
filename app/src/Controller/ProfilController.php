@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
+use App\Security\JournalSecurite;
+use App\Security\PolitiqueMotDePasse;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +23,8 @@ final class ProfilController extends AbstractController
         UtilisateurRepository $utilisateurs,
         UserPasswordHasherInterface $hasher,
         EntityManagerInterface $entityManager,
+        PolitiqueMotDePasse $politique,
+        JournalSecurite $journal,
     ): Response {
         $utilisateur = $this->getUser();
         if (!$utilisateur instanceof Utilisateur) {
@@ -80,22 +84,17 @@ final class ProfilController extends AbstractController
             if (!$hasher->isPasswordValid($utilisateur, $request->request->getString('mot_de_passe_actuel'))) {
                 $erreursMotDePasse[] = 'Le mot de passe actuel est incorrect.';
             }
-            if (mb_strlen($motDePasse) < 12
-                || !preg_match('/[a-z]/', $motDePasse)
-                || !preg_match('/[A-Z]/', $motDePasse)
-                || !preg_match('/\d/', $motDePasse)
-                || !preg_match('/[^a-zA-Z0-9]/', $motDePasse)) {
-                $erreursMotDePasse[] = 'Le mot de passe doit contenir au moins 12 caractères, une minuscule, une majuscule, un chiffre et un caractère spécial.';
-            }
-            if ($motDePasse !== $request->request->getString('confirmation')) {
-                $erreursMotDePasse[] = 'Les deux mots de passe ne correspondent pas.';
-            }
+            $erreursMotDePasse = [
+                ...$erreursMotDePasse,
+                ...$politique->erreurs($motDePasse, $request->request->getString('confirmation')),
+            ];
 
             if ([] === $erreursMotDePasse) {
                 $utilisateur
                     ->setPassword($hasher->hashPassword($utilisateur, $motDePasse))
                     ->effacerJetonReinitialisation();
                 $entityManager->flush();
+                $journal->motDePasseModifie($utilisateur);
                 $this->addFlash('success', 'Votre mot de passe a été mis à jour.');
 
                 return $this->redirectToRoute('app_mon_profil');

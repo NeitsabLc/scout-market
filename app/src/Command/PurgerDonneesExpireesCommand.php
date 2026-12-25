@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\Utilisateur;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,7 +18,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 final class PurgerDonneesExpireesCommand extends Command
 {
-    private const UTILISATEUR_TECHNIQUE = 'saisie-consommation@scout-market.local';
     private const LIBELLE_UTILISATEUR_ANONYMISE = 'Utilisateur anonymisé';
 
     public function __construct(private readonly Connection $connexion)
@@ -87,7 +87,7 @@ final class PurgerDonneesExpireesCommand extends Command
 
             $utilisateurTechnique = $connexion->fetchOne(
                 'SELECT id FROM scout_market.utilisateur WHERE email = :email',
-                ['email' => self::UTILISATEUR_TECHNIQUE],
+                ['email' => Utilisateur::IDENTIFIANT_SAISIE_DISTRIBUTION],
             );
             if (false === $utilisateurTechnique) {
                 throw new \RuntimeException('Le compte technique requis pour préserver les mouvements est introuvable.');

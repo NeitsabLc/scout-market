@@ -8,6 +8,7 @@ use App\Entity\Groupe;
 use App\Entity\Utilisateur;
 use App\Repository\GroupeRepository;
 use App\Repository\UtilisateurRepository;
+use App\Security\JournalSecurite;
 use App\Service\InvitationUtilisateur;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,6 +26,10 @@ final class UtilisateurController extends AbstractController
         Utilisateur::ROLE_GESTIONNAIRE => 'Gestionnaire',
         Utilisateur::ROLE_GROUPE => 'Unité participante',
     ];
+
+    public function __construct(private readonly JournalSecurite $journal)
+    {
+    }
 
     #[Route('/utilisateurs', name: 'app_utilisateurs', methods: ['GET', 'POST'])]
     #[Route('/utilisateurs/ajouter', name: 'app_utilisateur_ajouter', methods: ['GET', 'POST'])]
@@ -85,11 +90,14 @@ final class UtilisateurController extends AbstractController
             if ([] === $erreurs) {
                 $creation = !$utilisateurModifie instanceof Utilisateur;
                 $utilisateur = $utilisateurModifie ?? new Utilisateur();
+                $rolePrecedent = $utilisateurModifie?->getRole();
                 $utilisateur->setPrenom($donnees['prenom'])->setNom($donnees['nom'])->setEmail($donnees['email'])->setRole((string) $donnees['role'])->setGroupe($groupe);
                 if ($creation) {
                     $invitation->envoyer($utilisateur);
+                    $this->journal->utilisateurCree($this->getUser(), $utilisateur);
                 } else {
                     $entityManager->flush();
+                    $this->journal->utilisateurModifie($this->getUser(), $utilisateur, $rolePrecedent);
                 }
                 $this->addFlash('success', $creation ? 'Le compte a été créé et son invitation envoyée.' : 'Le compte a été mis à jour.');
 
@@ -117,6 +125,11 @@ final class UtilisateurController extends AbstractController
         } else {
             $utilisateur->setActif(!$utilisateur->isActif());
             $entityManager->flush();
+            if ($utilisateur->isActif()) {
+                $this->journal->utilisateurActive($this->getUser(), $utilisateur);
+            } else {
+                $this->journal->utilisateurDesactive($this->getUser(), $utilisateur);
+            }
             $this->addFlash('success', sprintf('Le compte a été %s.', $utilisateur->isActif() ? 'réactivé' : 'désactivé'));
         }
 
@@ -132,6 +145,7 @@ final class UtilisateurController extends AbstractController
         }
 
         $invitation->envoyer($utilisateur);
+        $this->journal->invitationEnvoyee($this->getUser(), $utilisateur);
         $this->addFlash('success', sprintf('Une nouvelle invitation a été envoyée à %s.', $utilisateur->getEmail()));
 
         return $this->redirectToRoute('app_utilisateur_modifier', ['id' => $utilisateur->getId()]);
