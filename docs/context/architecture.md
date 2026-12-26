@@ -78,7 +78,8 @@ scout-market/
   La session est revérifiée à chaque requête (`Utilisateur::isEqualTo`) : compte actif, identifiant, mot de passe et rôles inchangés.
 - Journaux de production : JSON sur la sortie d'erreur (`config/packages/monolog.yaml`), collectés et tournés par le pilote
   `json-file` de Docker (`compose.prod.yaml`) ; `docker/php/php-fpm.conf` évite la coupure des lignes longues.
-  `var/log` reste un tmpfs de taille bornée, sans journal attendu.
+  `var/log` reste un tmpfs de taille bornée, sans journal attendu. Le canal `securite` a son propre gestionnaire,
+  au niveau `info` (`securite.md` A09).
 
 ## 06 Données
 
@@ -114,6 +115,12 @@ scout-market/
 | Parcours | Playwright | `make test-e2e` | Un parcours change |
 | Parcours sur la recette déployée | Playwright | `make test-recette` | Avant promotion en production (par `controleur` mode recette, jamais en CI) |
 | Configuration de production | Compose | `make production-smoke` | Compose ou images changent |
+
+- `tests/Functional/Securite/MatriceAccesTest.php` fixe le code HTTP de chaque route pour chaque profil (anonyme,
+  unité, gestionnaire, administrateur) : une route ajoutée sans ligne dans la matrice fait échouer la suite.
+- Couverture : la CI installe PCOV (version et empreinte fixées) dans le seul conteneur de test, jamais dans les
+  images livrées, puis échoue si la couverture des lignes de `app/src` passe sous le seuil donné à
+  `scripts/verifier-couverture.py` dans `.github/workflows/ci.yaml` (76 %).
 
 ## 09 Flux et frontières de sécurité
 

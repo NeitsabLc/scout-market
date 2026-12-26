@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
+use App\Security\JournalSecurite;
+use App\Security\PolitiqueMotDePasse;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,6 +29,8 @@ final class MotDePasseController extends AbstractController
         private readonly string $emailExpediteur,
         #[Autowire('%env(MAILER_FROM_NAME)%')]
         private readonly string $nomExpediteur,
+        private readonly JournalSecurite $journal,
+        private readonly PolitiqueMotDePasse $politique,
     ) {
     }
 
@@ -43,7 +47,9 @@ final class MotDePasseController extends AbstractController
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
 
-            $utilisateur = $utilisateurs->loadUserByIdentifier($request->request->getString('email'));
+            $email = $request->request->getString('email');
+            $this->journal->reinitialisationDemandee($email, $request->getClientIp());
+            $utilisateur = $utilisateurs->loadUserByIdentifier($email);
             if ($utilisateur instanceof Utilisateur && $utilisateur->isActif() && Utilisateur::ROLE_TECHNIQUE !== $utilisateur->getRole()) {
                 $jeton = bin2hex(random_bytes(32));
                 $utilisateur->definirJetonReinitialisation($jeton, new \DateTimeImmutable('+1 hour'));
@@ -100,13 +106,14 @@ final class MotDePasseController extends AbstractController
             }
             $motDePasse = $request->request->getString('mot_de_passe');
             $confirmation = $request->request->getString('confirmation');
-            $erreurs = $this->validerMotDePasse($motDePasse, $confirmation);
+            $erreurs = $this->politique->erreurs($motDePasse, $confirmation);
             if ([] === $erreurs) {
                 $utilisateur
                     ->setPassword($hasher->hashPassword($utilisateur, $motDePasse))
                     ->setChangementMotDePasseRequis(false)
                     ->effacerJetonReinitialisation();
                 $entityManager->flush();
+                $this->journal->reinitialisationEffectuee($utilisateur);
                 $this->addFlash('success', 'Votre mot de passe a été mis à jour. Vous pouvez vous connecter.');
 
                 return $this->redirectToRoute('app_connexion');
@@ -137,7 +144,7 @@ final class MotDePasseController extends AbstractController
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
             $motDePasse = $request->request->getString('mot_de_passe');
-            $erreurs = $this->validerMotDePasse($motDePasse, $request->request->getString('confirmation'));
+            $erreurs = $this->politique->erreurs($motDePasse, $request->request->getString('confirmation'));
             if (!$utilisateur->isChangementMotDePasseRequis()
                 && !$hasher->isPasswordValid($utilisateur, $request->request->getString('mot_de_passe_actuel'))) {
                 array_unshift($erreurs, 'Le mot de passe actuel est incorrect.');
@@ -148,6 +155,7 @@ final class MotDePasseController extends AbstractController
                     ->setChangementMotDePasseRequis(false)
                     ->effacerJetonReinitialisation();
                 $entityManager->flush();
+                $this->journal->motDePasseModifie($utilisateur);
                 $this->addFlash('success', 'Votre mot de passe a été mis à jour.');
 
                 return $this->redirectToRoute('app_tableau_de_bord');
@@ -158,23 +166,5 @@ final class MotDePasseController extends AbstractController
             'premiere_connexion' => $utilisateur->isChangementMotDePasseRequis(),
             'erreurs' => $erreurs,
         ], [] === $erreurs ? null : new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
-    }
-
-    /** @return list<string> */
-    private function validerMotDePasse(string $motDePasse, string $confirmation): array
-    {
-        $erreurs = [];
-        if (mb_strlen($motDePasse) < 12
-            || !preg_match('/[a-z]/', $motDePasse)
-            || !preg_match('/[A-Z]/', $motDePasse)
-            || !preg_match('/\d/', $motDePasse)
-            || !preg_match('/[^a-zA-Z0-9]/', $motDePasse)) {
-            $erreurs[] = 'Le mot de passe doit contenir au moins 12 caractères, une minuscule, une majuscule, un chiffre et un caractère spécial.';
-        }
-        if ($motDePasse !== $confirmation) {
-            $erreurs[] = 'Les deux mots de passe ne correspondent pas.';
-        }
-
-        return $erreurs;
     }
 }

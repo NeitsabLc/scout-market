@@ -4,7 +4,6 @@ export default class extends Controller {
     static targets = ['group', 'date', 'menu', 'menuBlock', 'regularSelectors', 'specialMeals', 'specialMeal', 'portion', 'food', 'foodCount'];
 
     connect() {
-        this.stampBrowserTime();
         this.defaultMealCode = this.mealCodeForCurrentTime(new Date());
         const rememberedGroup = localStorage.getItem('scout-market.distribution.group');
         if (!this.groupTarget.value && rememberedGroup && [...this.groupTarget.options].some((o) => o.value === rememberedGroup)) {
@@ -13,14 +12,6 @@ export default class extends Controller {
         this.refreshPortions();
         this.refreshFoods();
         this.refreshDates();
-    }
-
-    stampBrowserTime() {
-        const now = new Date();
-        const localTime = [now.getHours(), now.getMinutes(), now.getSeconds()].map((value) => String(value).padStart(2, '0')).join(':');
-        this.element.querySelectorAll('[data-browser-datetime]').forEach((input) => input.value = now.toISOString());
-        this.element.querySelectorAll('[data-browser-time]').forEach((input) => input.value = localTime);
-        this.element.querySelectorAll('[data-browser-offset]').forEach((input) => input.value = String(now.getTimezoneOffset()));
     }
 
     rememberGroup() {

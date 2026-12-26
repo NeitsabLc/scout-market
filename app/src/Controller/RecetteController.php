@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[IsGranted(Utilisateur::ROLE_GESTIONNAIRE)]
 final class RecetteController extends AbstractController
@@ -73,6 +74,7 @@ final class RecetteController extends AbstractController
         ConversionConditionnement $conversion,
         DescriptionRecetteSanitizer $descriptionSanitizer,
         EntityManagerInterface $entityManager,
+        ValidatorInterface $validator,
         ?string $id = null,
     ): Response {
         $recette = null !== $id && Uuid::isValid($id) ? $recettes->find($id) : null;
@@ -92,8 +94,13 @@ final class RecetteController extends AbstractController
             }
 
             $nom = trim($request->request->getString('nom'));
+            $violationsNom = $validator->validatePropertyValue(Recette::class, 'nom', $nom);
             if ('' === $nom) {
                 $erreurs[] = 'Le nom est obligatoire.';
+            } elseif (count($violationsNom) > 0) {
+                foreach ($violationsNom as $violation) {
+                    $erreurs[] = (string) $violation->getMessage();
+                }
             } elseif ($recettes->existeAvecNom($nom, null !== $id ? $recette : null)) {
                 $erreurs[] = 'Une recette portant ce nom existe déjà.';
             }

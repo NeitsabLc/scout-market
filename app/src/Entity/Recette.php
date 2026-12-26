@@ -11,6 +11,7 @@ use App\Repository\RecetteRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: RecetteRepository::class)]
 #[ORM\Table(name: 'recette', schema: 'scout_market')]
@@ -22,7 +23,9 @@ class Recette
     use ActivableTrait;
     public const CATEGORIES = ['PETIT_DEJEUNER', 'ENTREE', 'PLAT', 'FROMAGE', 'DESSERT', 'GOUTER'];
     public const CATEGORIES_MENU = ['ENTREE', 'PLAT', 'FROMAGE', 'DESSERT'];
-    #[ORM\Column(length: 150)] private string $nom = '';
+    #[ORM\Column(length: 150)]
+    #[Assert\Length(max: 150, maxMessage: 'Le nom ne doit pas dépasser 150 caractères.')]
+    private string $nom = '';
     #[ORM\Column(length: 20)] private string $categorie = 'PLAT';
     #[ORM\Column(type: 'text', nullable: true)] private ?string $description = null;
     /** @var Collection<int, RecetteDenree> */

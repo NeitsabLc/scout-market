@@ -9,6 +9,7 @@ use App\Repository\ConfigurationDistributionRepository;
 use App\Repository\GroupeRepasRepository;
 use App\Repository\GroupeRepository;
 use App\Repository\MenuRepository;
+use App\Security\JournalSecurite;
 use App\Service\ArchiveListesCourses;
 use App\Service\CalculCommande;
 use App\Service\PreparationDistribution;
@@ -70,14 +71,15 @@ final class DistributionController extends AbstractController
     }
 
     #[Route('/intendance/distribution/configuration', name: 'app_distribution_configuration', methods: ['GET', 'POST'])]
-    public function configuration(Request $request, ConfigurationDistributionRepository $configurations, EntityManagerInterface $em, PreparationDistribution $preparation): Response
+    public function configuration(Request $request, ConfigurationDistributionRepository $configurations, EntityManagerInterface $em, PreparationDistribution $preparation, JournalSecurite $journal): Response
     {
         $configuration = $configurations->unique();
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('configurer_distribution_'.$configuration->getId(), $request->request->getString('_token'))) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
             }
-            if ('renouveler' === $request->request->getString('action')) {
+            $renouvellement = 'renouveler' === $request->request->getString('action');
+            if ($renouvellement) {
                 $configuration->renouvelerJetonDistributionPublique();
                 $message = 'Un nouveau lien public a été généré. L’ancien lien ne fonctionne plus.';
             } else {
@@ -87,6 +89,9 @@ final class DistributionController extends AbstractController
                 $message = 'La configuration de la distribution a bien été enregistrée.';
             }
             $em->flush();
+            if ($renouvellement) {
+                $journal->jetonDistributionRegenere($this->getUser());
+            }
             $this->addFlash('success', $message);
 
             return $this->redirectToRoute('app_distribution_configuration');

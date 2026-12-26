@@ -13,6 +13,7 @@ use App\Repository\PublicCibleRepository;
 use App\Repository\RecetteRepository;
 use App\Repository\UniteRepository;
 use App\Repository\UtilisateurRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -77,6 +78,53 @@ final class RecetteControllerTest extends WebTestCase
         self::assertInstanceOf(Denree::class, $denree);
         $entityManager->remove($denree);
         $entityManager->flush();
+    }
+
+    public function testUnNomDeRecetteDePlusDeCentCinquanteCaracteresEstRefuseSansErreurServeur(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->administrateur());
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $conditionnement = static::getContainer()->get(UniteRepository::class)->findOneBy(['symbole' => 'g']);
+        self::assertNotNull($conditionnement);
+        $suffixe = bin2hex(random_bytes(4));
+        $denree = (new Denree())
+            ->setNom('Denrée nom long '.$suffixe)
+            ->setType(TypeDenree::SEC)
+            ->setUniteReference($conditionnement)
+            ->setUniteInventaire($conditionnement);
+        $entityManager->persist($denree);
+        $entityManager->flush();
+        $quantites = [];
+        foreach (static::getContainer()->get(PublicCibleRepository::class)->findActifs() as $public) {
+            $quantites[(string) $public->getId()] = '1';
+        }
+        $nom = str_pad('Recette au nom trop long '.$suffixe, 151, 'e');
+
+        try {
+            $crawler = $client->request('GET', '/recettes/ajouter');
+            $client->request('POST', '/recettes/ajouter', [
+                '_token' => $crawler->filter('input[name="_token"]')->attr('value'),
+                'nom' => $nom,
+                'categorie' => 'PLAT',
+                'description' => '',
+                'lignes' => [[
+                    'denree' => (string) $denree->getId(),
+                    'conditionnement' => (string) $conditionnement->getId(),
+                    'regime' => '',
+                    'quantites' => $quantites,
+                ]],
+            ]);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role="alert"]', 'Le nom ne doit pas dépasser 150 caractères.');
+            self::assertNull(static::getContainer()->get(RecetteRepository::class)->findOneBy(['nom' => $nom]));
+        } finally {
+            static::getContainer()->get(Connection::class)->executeStatement(
+                'DELETE FROM scout_market.denree WHERE id = :id',
+                ['id' => (string) $denree->getId()],
+            );
+        }
     }
 
     private function administrateur(): Utilisateur
