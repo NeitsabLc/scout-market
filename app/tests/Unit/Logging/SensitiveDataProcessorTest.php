@@ -7,13 +7,21 @@ namespace App\Tests\Unit\Logging;
 use App\Logging\SensitiveDataProcessor;
 use Monolog\Level;
 use Monolog\LogRecord;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SensitiveDataProcessorTest extends TestCase
 {
-    public function testItRedactsSensitiveRoutesAndQueryParameters(): void
+    /** @return iterable<string, array{string}> */
+    public static function distributionTokens(): iterable
     {
-        $distributionToken = implode('-', ['0198a5ae', '3ea1', '7000', '8000', '123456789abc']);
+        yield 'uuid' => [implode('-', ['0198a5ae', '3ea1', '7000', '8000', '123456789abc'])];
+        yield '256 bits' => [str_repeat('b', 64)];
+    }
+
+    #[DataProvider('distributionTokens')]
+    public function testItRedactsSensitiveRoutesAndQueryParameters(string $distributionToken): void
+    {
         $resetToken = str_repeat('a', 64);
         $processor = new SensitiveDataProcessor();
 

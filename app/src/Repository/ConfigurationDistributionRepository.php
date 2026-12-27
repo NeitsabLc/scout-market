@@ -26,8 +26,11 @@ final class ConfigurationDistributionRepository extends ServiceEntityRepository
         return $configuration;
     }
 
+    /** Un jeton expiré se comporte comme un jeton inconnu. */
     public function trouverParJeton(string $jeton): ?ConfigurationDistribution
     {
-        return $this->findOneBy(['jetonDistributionPublique' => $jeton, 'distributionPubliqueActive' => true]);
+        $configuration = $this->findOneBy(['jetonDistributionPublique' => $jeton, 'distributionPubliqueActive' => true]);
+
+        return $configuration?->isJetonDistributionPubliqueExpire() ? null : $configuration;
     }
 }

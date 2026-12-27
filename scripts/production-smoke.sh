@@ -245,6 +245,7 @@ printf '%s\n' "$entetes_connexion" | grep -Eiq '^X-Permitted-Cross-Domain-Polici
 
 for route_sensible in \
     /reinitialiser-mot-de-passe/0000000000000000000000000000000000000000000000000000000000000000 \
+    /distribution/0000000000000000000000000000000000000000000000000000000000000000 \
     /distribution/00000000-0000-0000-0000-000000000000; do
     entetes_sensibles=$(curl --silent --show-error --dump-header - --output /dev/null \
         "http://127.0.0.1:${NGINX_HOST_PORT:-8080}${route_sensible}" | tr -d '\r')

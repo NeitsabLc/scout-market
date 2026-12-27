@@ -59,7 +59,7 @@ scout-market/
 │  ├─ assets/                CSS, contrôleurs Stimulus, images, polices
 │  ├─ config/                configuration Symfony
 │  └─ tests/                 PHPUnit
-├─ database/changelog/       Liquibase : V001…V006 à la racine + master
+├─ database/changelog/       Liquibase : V001…V009 à la racine + master
 ├─ docker/                   images php, nginx, postgres, liquibase (+ maintenance.sh)
 ├─ tests/                    Playwright : accessibility/, e2e/, recette/, infrastructure/
 ├─ scripts/                  CI, smoke test, jeu de données de recette, vérification des images
@@ -129,7 +129,7 @@ scout-market/
 | Navigateur → Nginx | HTTPS, en-têtes de sécurité (HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`) |
 | Nginx → Symfony | Proxies de confiance (`TRUSTED_PROXIES`), hôtes autorisés (`TRUSTED_HOST_PATTERN`) |
 | Symfony → données | Pare-feu `security.yaml` (refus par défaut), contrôle par unité, requêtes Doctrine paramétrées |
-| Écran de distribution public | Jeton dans l'URL (`/distribution/{jeton}`), compte `ROLE_TECHNIQUE` sans connexion |
+| Écran de distribution public | Jeton dans l'URL (`/distribution/{jeton}`), valable un an, compte `ROLE_TECHNIQUE` sans connexion |
 | Symfony → SMTP | Identifiants côté serveur uniquement |
 
 ## 10 Performance et scalabilité

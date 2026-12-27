@@ -26,6 +26,20 @@ class JournauxProductionTest(unittest.TestCase):
         self.assertIsNotNone(limit)
         self.assertGreaterEqual(int(limit[1]), 65536)
 
+    def test_nginx_masks_every_public_token_format(self):
+        settings = (ROOT / "docker/nginx/default.conf").read_text()
+        masks = re.findall(r'^\s*"~([^"]+)"\s+\S*\[JETON_MASQUE\];$', settings, re.MULTILINE)
+        for path in (
+            "/distribution/00000000-0000-0000-0000-000000000000",
+            "/distribution/" + "0" * 64,
+            "/distribution/00000000-0000-0000-0000-000000000000/",
+            "/distribution/" + "0" * 64 + "/",
+            "/reinitialiser-mot-de-passe/" + "0" * 64,
+            "/reinitialiser-mot-de-passe/" + "0" * 64 + "/",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(any(re.search(mask, path) for mask in masks))
+
 
 if __name__ == "__main__":
     unittest.main()

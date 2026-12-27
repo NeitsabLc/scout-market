@@ -55,6 +55,8 @@
 ### A07 — Authentification
 
 - Limitation des tentatives de connexion et de réinitialisation ; message identique que le compte existe ou non.
+- Changement d'adresse électronique depuis le profil : mot de passe actuel exigé, ancienne adresse prévenue par courriel
+  (sans avis envoyé, pas de changement), liens de réinitialisation en cours annulés, même message pour une adresse mal formée ou indisponible.
 - Jetons de réinitialisation à usage unique, expirants, purgés après expiration.
 - Cookies de session `HttpOnly`, `Secure`, `SameSite` ; rotation de session à la connexion ; jeton CSRF sur les formulaires.
 - Double authentification pour les comptes administrateurs exposés sur Internet.
@@ -75,7 +77,7 @@
 
 | Événement | Champs |
 |---|---|
-| `connexion_reussie`, `deconnexion`, `mot_de_passe_modifie`, `reinitialisation_effectuee` | `utilisateur`, `role` |
+| `connexion_reussie`, `deconnexion`, `mot_de_passe_modifie`, `adresse_modifiee`, `reinitialisation_effectuee`, `avis_adresse_non_envoye` (niveau `error`, sans le détail de l'erreur d'envoi) | `utilisateur`, `role` |
 | `connexion_echouee`, `connexion_limitee`, `reinitialisation_demandee` | `empreinte_identifiant`, `empreinte_source` |
 | `acces_refuse` (403 d'un compte connecté, ou refus CSRF anonyme de la saisie publique, de la demande de lien et de la réinitialisation) | `route`, `methode`, `authentifie`, et `utilisateur`, `role` si connecté |
 | `limitation_debit` (429) | `route`, `methode`, `empreinte_source` |
@@ -125,14 +127,14 @@
 | Fuite de secret | — | Commit, journal, message d'erreur | Critique | Gitleaks, journaux sans secret, erreurs génériques |
 | Données résiduelles | — | Donnée purgée encore présente en sauvegarde ou export | Moyen | Rétention des sauvegardes bornée, exports éphémères |
 | HTML malveillant dans une recette | A05 | Description de recette saisie en HTML | Élevé | `DescriptionRecetteSanitizer` |
-| Lien de distribution partagé ou deviné | A01 | URL `/distribution/{jeton}` diffusée hors de l'équipe | Moyen | Jeton aléatoire, régénérable depuis la configuration de distribution |
+| Lien de distribution partagé ou deviné | A01 | URL `/distribution/{jeton}` diffusée hors de l'équipe | Moyen | Jeton aléatoire de 256 bits, valable un an, régénérable depuis la configuration de distribution |
 
 ## 03 Surfaces d'attaque
 
 | Point d'entrée | Public | Protection |
 |---|---|---|
 | `/login`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe/…` | Oui | Limitation : 5 connexions / 15 min, 3 demandes et 10 saisies de réinitialisation / 15 min |
-| `/distribution/{jeton}`, `/sortie-consommation` | Oui | Jeton régénérable ; CSRF ; 30 envois / min ; quantités plafonnées et date fixée par le serveur ; compte `ROLE_TECHNIQUE` sans connexion |
+| `/distribution/{jeton}`, `/sortie-consommation` | Oui | Jeton régénérable, valable un an ; lien expiré traité comme un lien inconnu ; CSRF ; 30 envois / min ; quantités plafonnées et date fixée par le serveur ; compte `ROLE_TECHNIQUE` sans connexion |
 | `/conditions-utilisation`, `/politique-confidentialite` | Oui | Pages statiques |
 | `/health` | Oui | Sonde de santé : `ok` (200) ou `indisponible` (503), sans session ni détail ; vérifie la base (`SELECT 1`) |
 | Toutes les autres routes | Non | `IS_AUTHENTICATED_FULLY` + rôle + contrôle par unité |

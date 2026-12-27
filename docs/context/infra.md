@@ -96,6 +96,10 @@ recréer (Release Please recrée la sienne).
 
 - Le déploiement est exécuté par le dépôt de déploiement privé, sur un runner auto-hébergé.
 - Une release publiée ne prouve pas son déploiement : vérifier le manifeste et l'état réel.
+- Lien public de distribution (V009) et retour à une version antérieure : pendant le retour arrière, un lien au nouveau
+  format (64 caractères) ne fonctionne pas ; redistribuer celui qu'affiche la configuration de distribution. Avant
+  la remontée de version, désactiver la saisie publique ; dès la remontée, régénérer le lien, puis seulement rouvrir
+  la saisie et diffuser le nouveau lien.
 - Jamais de données de développement en recette ou en production ; le jeu de recette dédié est chargé par `scripts/charger-jeu-donnees-recette.sh [AAAA-MM-JJ]`, sur accord, avec le compte applicatif PostgreSQL (le compte de supervision n'a aucun droit sur le schéma). Ses grilles couvrent 14 jours à partir de la date donnée, par défaut le jour calendaire de Paris.
 
 ## 06 Secrets

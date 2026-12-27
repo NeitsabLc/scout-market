@@ -48,7 +48,7 @@ final class SensitiveDataProcessor
     {
         return preg_replace(
             [
-                '#(/distribution/)[0-9a-fA-F-]{36}(?=[/\\s?&\\#"\']|$)#',
+                '#(/distribution/)(?:[0-9a-fA-F]{64}|[0-9a-fA-F-]{36})(?=[/\\s?&\\#"\']|$)#',
                 '#(/reinitialiser-mot-de-passe/)[0-9a-fA-F]{64}(?=[/\\s?&\\#"\']|$)#',
                 '#([?&][A-Za-z0-9_.%~-]+)=([^&\\s"\'<>]+)#',
                 '#\\b(?:Bearer|Basic)\\s+[A-Za-z0-9._~+/=-]+#i',
