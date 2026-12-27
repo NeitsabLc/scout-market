@@ -23,6 +23,8 @@
                     <label for="profil_nom">Nom<input id="profil_nom" name="nom" maxlength="100" required autocomplete="family-name" value="{{ donnees.nom }}"></label>
                 </div>
                 <label class="user-field" for="profil_email">Adresse électronique<input id="profil_email" type="email" name="email" maxlength="180" required autocomplete="email" value="{{ donnees.email }}"></label>
+                <label class="user-field" for="profil_confirmation_adresse">Mot de passe actuel, pour changer d’adresse électronique<input id="profil_confirmation_adresse" type="password" name="mot_de_passe_actuel" autocomplete="current-password" aria-describedby="profil_confirmation_adresse_aide"></label>
+                <p class="profile-card-intro" id="profil_confirmation_adresse_aide">Inutile si vous ne modifiez que votre prénom ou votre nom. L’ancienne adresse est prévenue du changement.</p>
                 <div class="profile-card-actions"><button class="food-primary" type="submit">Enregistrer les informations</button></div>
             </section>
         </form>

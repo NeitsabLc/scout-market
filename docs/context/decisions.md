@@ -31,6 +31,7 @@
 | 2026-12-25 | Dans ce journal, comptes désignés par UUID ; identifiant saisi et source en HMAC tronqué, clé dérivée du secret de l'application | Rapprocher les tentatives sans conserver de donnée personnelle, et empêcher de retrouver une valeur par simple essai d'empreinte |
 | 2026-12-25 | Saisie publique : plafond par ligne de 3 × la plus grande portion indicative (public de l'unité ou adultes) × l'effectif concerné, jamais plus de 10 000 ; besoin théorique nul (portion ou effectif non renseigné) : seul le plafond absolu | Écran sans connexion : borner les erreurs et les abus sans gêner une distribution normale ; une unité mal renseignée ne doit pas bloquer la distribution |
 | 2026-12-25 | La date d'une sortie publique est fixée par le serveur : date du menu à l'heure de Paris, ou maintenant pour un menu spécial | L'horloge et les champs du navigateur ne sont pas fiables |
+| 2026-12-27 | Lien public de distribution : jeton aléatoire de 256 bits, valable un an, dans une nouvelle colonne ; les liens déjà distribués restent acceptés un an après la migration. L'ancienne colonne est conservée pour le retour arrière, renouvelée avec le jeton, et sera supprimée dans une version ultérieure | Ne pas invalider les QR codes imprimés ; migration réversible par étapes ; un lien remplacé avant un retour arrière ne redevient pas valable pendant celui-ci ; à la remontée, régénérer le lien (`infra.md` §05) |
 
 ## 02 Leçons apprises
 

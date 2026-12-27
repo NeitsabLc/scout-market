@@ -13,6 +13,7 @@ const pagesPubliques = [
 
 const pagesAdministrateur = [
   '/',
+  '/mon-profil',
   '/utilisateurs',
   '/groupes',
   '/fournisseurs',

@@ -81,7 +81,7 @@ final class DistributionController extends AbstractController
             $renouvellement = 'renouveler' === $request->request->getString('action');
             if ($renouvellement) {
                 $configuration->renouvelerJetonDistributionPublique();
-                $message = 'Un nouveau lien public a été généré. L’ancien lien ne fonctionne plus.';
+                $message = 'Un nouveau lien public, valable un an, a été généré. L’ancien lien ne fonctionne plus.';
             } else {
                 $configuration->setDistributionPubliqueActive($request->request->has('distribution_publique_active'));
                 $configuration->setDistribuerGouterDejeuner($request->request->has('distribuer_gouter_dejeuner'));

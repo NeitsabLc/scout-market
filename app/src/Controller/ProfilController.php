@@ -8,15 +8,21 @@ use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
 use App\Security\JournalSecurite;
 use App\Security\PolitiqueMotDePasse;
+use App\Service\ChangementAdresseUtilisateur;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class ProfilController extends AbstractController
 {
+    /** Même message pour une adresse mal formée ou indisponible. */
+    private const ADRESSE_REFUSEE = 'Cette adresse électronique ne peut pas être utilisée. Vérifiez votre saisie ou contactez l’équipe d’intendance.';
+
     #[Route('/mon-profil', name: 'app_mon_profil', methods: ['GET', 'POST'])]
     public function index(
         Request $request,
@@ -25,6 +31,7 @@ final class ProfilController extends AbstractController
         EntityManagerInterface $entityManager,
         PolitiqueMotDePasse $politique,
         JournalSecurite $journal,
+        ChangementAdresseUtilisateur $changementAdresse,
     ): Response {
         $utilisateur = $this->getUser();
         if (!$utilisateur instanceof Utilisateur) {
@@ -57,18 +64,31 @@ final class ProfilController extends AbstractController
                 $erreursInformations[] = 'Le nom est obligatoire et limité à 100 caractères.';
             }
             if (false === filter_var($donnees['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($donnees['email']) > 180) {
-                $erreursInformations[] = 'Saisissez une adresse électronique valide.';
-            } elseif (($utilisateurAvecEmail = $utilisateurs->findOneBy(['email' => $donnees['email']])) instanceof Utilisateur
-                && $utilisateurAvecEmail !== $utilisateur) {
-                $erreursInformations[] = 'Un utilisateur possède déjà cette adresse électronique.';
+                $erreursInformations[] = self::ADRESSE_REFUSEE;
+            }
+            $adresseChangee = $donnees['email'] !== $utilisateur->getEmail();
+            // Le mot de passe est vérifié avant l’existence de l’adresse, qui n’est jamais consultée sans lui.
+            if ($adresseChangee && !$hasher->isPasswordValid($utilisateur, $request->request->getString('mot_de_passe_actuel'))) {
+                $erreursInformations[] = 'Saisissez votre mot de passe actuel pour changer d’adresse électronique.';
+            }
+            if ([] === $erreursInformations && $adresseChangee && null !== $utilisateurs->findOneBy(['email' => $donnees['email']])) {
+                $erreursInformations[] = self::ADRESSE_REFUSEE;
+            }
+            if ([] === $erreursInformations && $adresseChangee) {
+                try {
+                    $changementAdresse->enregistrer($utilisateur, $donnees['prenom'], $donnees['nom'], $donnees['email']);
+                } catch (UniqueConstraintViolationException) {
+                    $erreursInformations[] = self::ADRESSE_REFUSEE;
+                } catch (TransportExceptionInterface) {
+                    $erreursInformations[] = 'L’adresse électronique n’a pas pu être modifiée. Réessayez plus tard.';
+                }
             }
 
             if ([] === $erreursInformations) {
-                $utilisateur
-                    ->setPrenom($donnees['prenom'])
-                    ->setNom($donnees['nom'])
-                    ->setEmail($donnees['email']);
-                $entityManager->flush();
+                if (!$adresseChangee) {
+                    $utilisateur->setPrenom($donnees['prenom'])->setNom($donnees['nom']);
+                    $entityManager->flush();
+                }
                 $this->addFlash('success', 'Vos informations ont été mises à jour.');
 
                 return $this->redirectToRoute('app_mon_profil');

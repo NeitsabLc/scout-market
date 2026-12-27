@@ -18,7 +18,10 @@ use Symfony\Component\Uid\Uuid;
 
 final class SortieConsommationController extends AbstractController
 {
-    #[Route('/distribution/{jeton}', name: 'app_sortie_consommation', requirements: ['jeton' => '[0-9a-fA-F-]{36}'], methods: ['GET', 'POST'])]
+    /** Jeton de 256 bits, ou UUID des liens distribués avant son introduction. */
+    private const FORMAT_JETON = '[0-9a-fA-F]{64}|[0-9a-fA-F-]{36}';
+
+    #[Route('/distribution/{jeton}', name: 'app_sortie_consommation', requirements: ['jeton' => self::FORMAT_JETON], methods: ['GET', 'POST'])]
     #[RateLimit('public_distribution', methods: ['POST'])]
     public function index(
         string $jeton,
@@ -28,7 +31,7 @@ final class SortieConsommationController extends AbstractController
         MenuRepository $menus,
         SaisieDistributionPublique $saisie,
     ): Response {
-        $configuration = Uuid::isValid($jeton) ? $configurations->trouverParJeton($jeton) : null;
+        $configuration = $configurations->trouverParJeton($jeton);
         if (null === $configuration) {
             return $this->render('sortie_consommation/index.html.twig', ['configuration' => null]);
         }

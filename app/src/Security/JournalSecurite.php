@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Entity\Utilisateur;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -74,6 +75,17 @@ final class JournalSecurite
         $this->journaliser('mot_de_passe_modifie', $this->compte($utilisateur));
     }
 
+    public function adresseModifiee(UserInterface $utilisateur): void
+    {
+        $this->journaliser('adresse_modifiee', $this->compte($utilisateur));
+    }
+
+    /** L’erreur de transport n’est pas reprise : son message peut contenir une adresse. */
+    public function avisAdresseNonEnvoye(UserInterface $utilisateur): void
+    {
+        $this->journaliser('avis_adresse_non_envoye', $this->compte($utilisateur), LogLevel::ERROR);
+    }
+
     public function reinitialisationDemandee(string $identifiant, ?string $source): void
     {
         $this->journaliser('reinitialisation_demandee', $this->empreintes($identifiant, $source));
@@ -117,9 +129,9 @@ final class JournalSecurite
     }
 
     /** @param array<string, bool|string|null> $contexte */
-    private function journaliser(string $evenement, array $contexte): void
+    private function journaliser(string $evenement, array $contexte, string $niveau = LogLevel::INFO): void
     {
-        $this->logger->info($evenement, ['evenement' => $evenement] + $contexte);
+        $this->logger->log($niveau, $evenement, ['evenement' => $evenement] + $contexte);
     }
 
     /** @return array{utilisateur: ?string, role: ?string} */

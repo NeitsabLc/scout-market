@@ -50,6 +50,8 @@ ainsi que le menu du jour.
 - La page **Scout Market** agrège, repas par repas, les denrées des menus de ce mode.
 - La page **En caisse** contient une section repliable de sec et d'hygiène pour toute la période, puis une carte
   repliable par journée, avec une sous-section par grille puis par unité (fruits, légumes, frais), sans découpage par repas.
+- Le lien public de saisie est valable un an ; la date d'expiration est affichée dans la configuration de distribution,
+  où le gestionnaire peut le régénérer à tout moment (l'ancien lien et ses QR codes cessent alors de fonctionner).
 - Le mode de distribution ne change jamais les règles explo, pique-nique ou repas non pris : il ne choisit que
   la présentation logistique.
 
